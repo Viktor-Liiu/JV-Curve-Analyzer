@@ -1,4 +1,4 @@
-J-V CURVE ANALYZER 1.1.0
+J-V CURVE ANALYZER 1.1.1
 ========================
 
 J-V Curve Analyzer is a standalone Windows application for browsing,
@@ -12,6 +12,10 @@ RUNNING THE PORTABLE APPLICATION
 1. Extract the entire ZIP archive to a dedicated folder you can write to.
 2. Keep "JV Curve Analyzer.exe", "_internal" and "README.txt" together.
 3. Double-click "JV Curve Analyzer.exe".
+
+English is the default. In the Language menu, choose English, Simplified
+Chinese, Traditional Chinese, Russian or Japanese. Close and reopen the
+application to apply the change. The choice is saved in your active profile.
 
 All analysis works offline, without administrator rights, an account or a
 separate Python installation. The Windows binary is unsigned and may trigger
@@ -55,6 +59,12 @@ to open its J-V details. Double-click the plot to switch between a single
 metric and the complete figure. Plot settings includes axes, whiskers, FF
 units and templates. Export saves the current view, four separate figures
 or CSV tables. Save your project before closing or installing an update.
+
+In Plot settings > Values, enable any combination of minimum, maximum,
+mean, median, Q1 and Q3. Choose automatic precision or 0-6 decimal places.
+These numbers are independent of lines and symbols. Plot settings > Text >
+Title style switches the default Voc, Jsc, FF and PCE titles to full names.
+Any custom panel title takes priority. Scientific labels remain in English.
 
 A .jvbox project references the original CSVs by absolute path and checks
 their SHA-256 on reopen. Keep the original files. Re-import moved, linked or
@@ -129,13 +139,13 @@ Run validation and create the Windows package with:
 The build requires 64-bit Python 3.14, runs scientific and packaged-GUI smoke
 checks, and writes:
 
-    .\release\JV-Curve-Analyzer-v1.1.0-Windows-x64.zip
-    .\release\JV-Curve-Analyzer-v1.1.0-Windows-x64.zip.sha256
+    .\release\JV-Curve-Analyzer-v1.1.1-Windows-x64.zip
+    .\release\JV-Curve-Analyzer-v1.1.1-Windows-x64.zip.sha256
 
 The local build creates files only. On the official GitHub repository,
 pushing a matching stable vX.Y.Z tag triggers the tested release workflow.
 
-Version: 1.1.0
+Version: 1.1.1
 Release date: December 8, 2026
 Release channel: Stable Release
 Author: Xuanyu (Viktor) Liu

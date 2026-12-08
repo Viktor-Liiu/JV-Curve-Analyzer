@@ -13,6 +13,7 @@ from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from jv_curve_analyzer.core.models import AnalysisRecord
+from jv_curve_analyzer.i18n import tr
 from jv_curve_analyzer.plotting.plot_limits import (
     DEFAULT_PLOT_LIMITS,
     EffectivePlotLimits,
@@ -39,6 +40,7 @@ from jv_curve_analyzer.plotting.plot_theme import (
     apply_plot_theme,
 )
 from jv_curve_analyzer.services.performance_monitor import measure_performance
+from jv_curve_analyzer.translations.measurements import localized_message, preview_font
 from jv_curve_analyzer.ui.widgets.matplotlib_canvas import TeardownSafeFigureCanvas
 
 __all__ = [
@@ -138,7 +140,9 @@ class SingleCurvePlotWidget(QWidget):
             self.show_empty()
             return False
         if not record.is_plottable or record.curve is None or record.metrics is None:
-            message = "; ".join(record.errors) or "The selected analysis record is not plottable."
+            message = "; ".join(localized_message(error) for error in record.errors) or tr(
+                "The selected analysis record is not plottable."
+            )
             self.show_error(message, title=record.display_name)
             self.title_label.setToolTip(str(record.absolute_path))
             return False
@@ -169,11 +173,11 @@ class SingleCurvePlotWidget(QWidget):
         """Show the neutral no-selection state."""
         self.title_label.clear()
         self.title_label.setToolTip("")
-        self._show_message(message, PlotState.EMPTY)
+        self._show_message(tr(message), PlotState.EMPTY)
 
-    def show_error(self, message: str, *, title: str = "Preview unavailable") -> None:
+    def show_error(self, message: str, *, title: str | None = None) -> None:
         """Show an error state without retaining an earlier curve."""
-        self.title_label.setText(title)
+        self.title_label.setText(tr("Preview unavailable") if title is None else title)
         self.title_label.setToolTip("")
         self._show_message(message, PlotState.ERROR)
 
@@ -203,7 +207,7 @@ class SingleCurvePlotWidget(QWidget):
         curve = record.curve
         metrics = record.metrics
         if curve is None or metrics is None:  # guarded by set_record; keeps typing explicit
-            self.show_error("The selected analysis record has no processed curve.")
+            self.show_error(tr("The selected analysis record has no processed curve."))
             return
 
         with measure_performance("single_plot_render", curves=1):
@@ -255,6 +259,8 @@ class SingleCurvePlotWidget(QWidget):
             ha="center",
             va="center",
             wrap=True,
+            fontfamily=preview_font(),
+            parse_math=False,
             color=effective_theme.text_color,
             transform=self.axes.transAxes,
         )

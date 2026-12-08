@@ -1,6 +1,6 @@
 """Application release metadata."""
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 __release_date__ = "December 8, 2026"
 
 RELEASE_CHANNEL = "Stable Release"

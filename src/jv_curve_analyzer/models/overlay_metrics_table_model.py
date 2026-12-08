@@ -15,6 +15,7 @@ from PySide6.QtCore import (
 
 from jv_curve_analyzer.core.formatting import format_ff, format_jsc, format_pce, format_voc
 from jv_curve_analyzer.core.models import AnalysisRecord
+from jv_curve_analyzer.i18n import tr
 
 
 class OverlayMetricColumn(IntEnum):
@@ -71,7 +72,7 @@ class OverlayMetricsTableModel(QAbstractTableModel):
             and orientation == Qt.Orientation.Horizontal
             and 0 <= section < len(self.HEADERS)
         ):
-            return self.HEADERS[section]
+            return tr(self.HEADERS[section]) if section == 0 else self.HEADERS[section]
         return None
 
     def data(

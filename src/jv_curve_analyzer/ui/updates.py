@@ -14,6 +14,7 @@ from PySide6.QtCore import QObject, QSettings, Qt, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QAction, QDesktopServices
 from PySide6.QtWidgets import QMainWindow, QMenu, QMessageBox, QProgressDialog
 
+from jv_curve_analyzer.i18n import tr
 from jv_curve_analyzer.services import update_feed, update_install
 from jv_curve_analyzer.services.update_feed import Release, UpdateCancelled, UpdateError
 from jv_curve_analyzer.version import __version__
@@ -67,10 +68,10 @@ class UpdateController(QObject):
         self.cancel = Event()
         self.progress: QProgressDialog | None = None
         self.root = Path(sys.executable).parent
-        self.check_action = QAction("Check for &Updates…", self)
+        self.check_action = QAction(tr("Check for &Updates…"), self)
         self.check_action.triggered.connect(self.check)
         menu.addAction(self.check_action)
-        self.automatic = QAction("Automatically check for updates", self)
+        self.automatic = QAction(tr("Automatically check for updates"), self)
         self.automatic.setCheckable(True)
         self.automatic.setChecked(str(settings.value(AUTO, "true")).lower() in {"true", "1"})
         self.automatic.setEnabled(portable())
@@ -115,7 +116,7 @@ class UpdateController(QObject):
         self.manual = manual
         self.cancel = Event()
         if manual:
-            self.window.statusBar().showMessage("Checking GitHub for updates…", 10000)
+            self.window.statusBar().showMessage(tr("Checking GitHub for updates…"), 10000)
         self._start("check", update_feed.check_for_update)
 
     def _start(self, phase: str, work: Callable[[], object]) -> None:
@@ -173,9 +174,11 @@ class UpdateController(QObject):
             logger.warning("Update %s failed: %s", phase, error)
             if self.manual or phase != "check":
                 message = (
-                    str(error) if isinstance(error, UpdateError) else "Please try again later."
+                    tr(str(error))
+                    if isinstance(error, UpdateError)
+                    else tr("Please try again later.")
                 )
-                QMessageBox.warning(self.window, "Update unavailable", message)
+                QMessageBox.warning(self.window, tr("Update unavailable"), message)
             return
         if phase == "check":
             self.settings.setValue(LAST, int(time.time()))
@@ -183,7 +186,9 @@ class UpdateController(QObject):
                 self._offer(result)
             elif self.manual:
                 QMessageBox.information(
-                    self.window, "Software update", f"Version {__version__} is up to date."
+                    self.window,
+                    tr("Software update"),
+                    tr("Version {version} is up to date.").format(version=__version__),
                 )
         elif phase == "download" and isinstance(result, Path):
             if self.busy():
@@ -191,12 +196,12 @@ class UpdateController(QObject):
                 self._clear_progress()
                 QMessageBox.information(
                     self.window,
-                    "Update postponed",
-                    "Finish active exports and close Box Plot Analyzer first.",
+                    tr("Update postponed"),
+                    tr("Finish active exports and close Box Plot Analyzer first."),
                 )
                 return
             if self.progress is not None:
-                self.progress.setLabelText("Preparing to restart…")
+                self.progress.setLabelText(tr("Preparing to restart…"))
                 self.progress.setCancelButton(None)
             root = self.root
 
@@ -221,21 +226,25 @@ class UpdateController(QObject):
             else:
                 QMessageBox.information(
                     self.window,
-                    "Update available",
-                    "Finish active exports and close Box Plot Analyzer first.",
+                    tr("Update available"),
+                    tr("Finish active exports and close Box Plot Analyzer first."),
                 )
             return
-        prompt = f"Version {release.version} is available. You have {__version__}.\n\n" + (
-            f"Download {release.size / 1024**2:.1f} MB from GitHub, verify the package "
-            "and restart now? Your settings and measurements will be preserved."
+        prompt = tr("Version {latest} is available. You have {version}.\n\n").format(
+            latest=release.version, version=__version__
+        ) + (
+            tr(
+                "Download {size:.1f} MB from GitHub, verify the package and restart now? "
+                "Your settings and measurements will be preserved."
+            ).format(size=release.size / 1024**2)
             if portable()
-            else "Open the release page? Source checkouts must be updated separately."
+            else tr("Open the release page? Source checkouts must be updated separately.")
         )
         if release.notes:
-            prompt += f"\n\nRelease notes\n{release.notes}"
+            prompt += tr("\n\nRelease notes\n{notes}").format(notes=release.notes)
         answer = QMessageBox.question(
             self.window,
-            "Software update",
+            tr("Software update"),
             prompt,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
@@ -246,9 +255,13 @@ class UpdateController(QObject):
             QDesktopServices.openUrl(QUrl(release.page_url))
             return
         self.progress = QProgressDialog(
-            f"Downloading and verifying version {release.version}…", "Cancel", 0, 0, self.window
+            tr("Downloading and verifying version {latest}…").format(latest=release.version),
+            tr("Cancel"),
+            0,
+            0,
+            self.window,
         )
-        self.progress.setWindowTitle("Software update")
+        self.progress.setWindowTitle(tr("Software update"))
         self.progress.setWindowModality(Qt.WindowModality.WindowModal)
         self.progress.canceled.connect(self.cancel.set)
         self.progress.show()

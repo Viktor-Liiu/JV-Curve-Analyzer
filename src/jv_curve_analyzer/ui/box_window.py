@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
 from jv_curve_analyzer.core.box import METRICS, BoxProject
 from jv_curve_analyzer.core.box_style import normalize_style
 from jv_curve_analyzer.core.models import AnalysisRecord
+from jv_curve_analyzer.i18n import tr
 from jv_curve_analyzer.plotting.box_plot import MAX_PNG_PIXELS, export_box
 from jv_curve_analyzer.services.analysis_service import AnalysisService
 from jv_curve_analyzer.services.box_files import document_digest, save_document
@@ -58,6 +59,17 @@ from jv_curve_analyzer.ui.widgets import NoWheelComboBox, NoWheelDoubleSpinBox
 
 LABELS = ("Voc", "Jsc", "FF", "PCE")
 PROJECT_FILTER = "Box plot project (*.jvbox)"
+
+
+def _whisker_title(code: str) -> str:
+    return {
+        "iqr": tr("1.5 × IQR"),
+        "minmax": tr("Min–Max"),
+        "p5": "5–95%",
+        "p10": "10–90%",
+        "sd": tr("Mean ± SD"),
+        "se": tr("Mean ± SE"),
+    }[code]
 
 
 class _ReadTask(QThread):
@@ -102,30 +114,30 @@ class BoxWindow(QMainWindow):
         self.refresh()
 
     def _build_actions(self, area: float) -> None:
-        self.bar = QToolBar("Project", self)
+        self.bar = QToolBar(tr("Project"), self)
         self.bar.setMovable(False)
         self.addToolBar(self.bar)
-        file = self.menuBar().addMenu("&Project")
+        file = self.menuBar().addMenu(tr("&Project"))
         for title, shortcut, slot in (
             ("New project", "Ctrl+N", self.new_project),
             ("Open…", "Ctrl+O", self.open_project),
             ("Save", "Ctrl+S", self.save_project),
             ("Save as…", "Ctrl+Shift+S", self.save_as),
         ):
-            action = QAction(title, self)
+            action = QAction(tr(title), self)
             action.setShortcut(QKeySequence(shortcut))
             action.triggered.connect(slot)
             file.addAction(action)
             if title in ("Open…", "Save"):
                 self.bar.addAction(action)
         self.bar.addSeparator()
-        self.bar.addAction("Add CSVs…", self.add_files)
-        self.bar.addAction("Add folder…", self.add_folder)
-        self.subfolders = QCheckBox("Subfolders")
-        self.subfolders.setToolTip("Include subfolders when using Add folder")
+        self.bar.addAction(tr("Add CSVs…"), self.add_files)
+        self.bar.addAction(tr("Add folder…"), self.add_folder)
+        self.subfolders = QCheckBox(tr("Subfolders"))
+        self.subfolders.setToolTip(tr("Include subfolders when using Add folder"))
         self.bar.addWidget(self.subfolders)
         self.bar.addSeparator()
-        self.bar.addWidget(QLabel(" Area for new files "))
+        self.bar.addWidget(QLabel(" " + tr("Area for new files") + " "))
         self.area = NoWheelDoubleSpinBox()
         self.area.setDecimals(6)
         self.area.setRange(0.000001, 100)
@@ -135,20 +147,20 @@ class BoxWindow(QMainWindow):
         self.area.setKeyboardTracking(False)
         self.bar.addWidget(self.area)
         self.bar.addSeparator()
-        self.bar.addAction("Plot settings…", self.plot_settings)
-        self.exports = self.menuBar().addMenu("&Export")
+        self.bar.addAction(tr("Plot settings…"), self.plot_settings)
+        self.exports = self.menuBar().addMenu(tr("&Export"))
         self.dpi = NoWheelComboBox()
         self.dpi.addItems(["300 DPI", "600 DPI"])
-        self.dpi.setToolTip("PNG resolution")
+        self.dpi.setToolTip(tr("PNG resolution"))
         self.bar.addWidget(self.dpi)
-        self.export_button = QPushButton("Export")
+        self.export_button = QPushButton(tr("Export"))
         self.export_button.setMenu(self.exports)
         self.bar.addWidget(self.export_button)
         self.plot_actions: list[QAction] = []
         for label, mode in (
-            ("Save current view", "save"),
-            ("Copy current view", "copy"),
-            ("Save four separate plots", "split"),
+            (tr("Save current view"), "save"),
+            (tr("Copy current view"), "copy"),
+            (tr("Save four separate plots"), "split"),
         ):
             sub = self.exports.addMenu(label)
             self.plot_actions.append(sub.menuAction())
@@ -159,10 +171,10 @@ class BoxWindow(QMainWindow):
                 )
         self.exports.addSeparator()
         self.stats_action = self.exports.addAction(
-            "Save statistics CSV…", lambda: self.save_table(False)
+            tr("Save statistics CSV…"), lambda: self.save_table(False)
         )
         self.raw_action = self.exports.addAction(
-            "Save grouped measurements CSV…", lambda: self.save_table(True)
+            tr("Save grouped measurements CSV…"), lambda: self.save_table(True)
         )
 
     def _build_content(self) -> None:
@@ -186,15 +198,16 @@ class BoxWindow(QMainWindow):
         layout = QVBoxLayout(charts)
         tools = QHBoxLayout()
         self.view = NoWheelComboBox()
-        self.view.addItem("All four plots", None)
+        self.view.addItem(tr("All four plots"), None)
         for key, label in zip(METRICS, LABELS, strict=True):
             self.view.addItem(label, key)
         self.view.currentIndexChanged.connect(self.draw)
         tools.addWidget(self.view)
         self.mode_label = QLabel()
+        self.mode_label.setWordWrap(True)
         tools.addWidget(self.mode_label)
         tools.addStretch()
-        self.background = QCheckBox("Transparent background")
+        self.background = QCheckBox(tr("Transparent background"))
         self.background.toggled.connect(self.set_background)
         tools.addWidget(self.background)
         layout.addLayout(tools)
@@ -209,20 +222,23 @@ class BoxWindow(QMainWindow):
         self.empty.setWordWrap(True)
         self.stack.addWidget(self.empty)
         layout.addWidget(self.stack, 1)
-        self.tabs.addTab(charts, "Box plots")
+        self.tabs.addTab(charts, tr("Box plots"))
         self.stats = QTableWidget()
         self.stats.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.stats.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.stats.setAlternatingRowColors(True)
         self.stats.verticalHeader().hide()
-        self.tabs.addTab(self.stats, "Statistics")
+        self.tabs.addTab(self.stats, tr("Statistics"))
         self.tabs.currentChanged.connect(self._tab_changed)
         splitter.addWidget(right)
         splitter.setStretchFactor(0, 0)
         splitter.setStretchFactor(1, 1)
         splitter.setSizes([405, 905])
         self.statusBar().showMessage(
-            "Ctrl/Shift-select curves, then choose + New group. Double-click a panel to enlarge it."
+            tr(
+                "Ctrl/Shift-select curves, then choose + New group. "
+                "Double-click a panel to enlarge it."
+            )
         )
 
     @property
@@ -230,8 +246,8 @@ class BoxWindow(QMainWindow):
         return self.view.currentData() if self.view.currentIndex() > 0 else None
 
     def _update_title(self) -> None:
-        name = self.project_path.name if self.project_path else "Untitled"
-        self.setWindowTitle(f"{name}{' *' if self.dirty else ''} — Box Plot Analyzer")
+        name = self.project_path.name if self.project_path else tr("Untitled")
+        self.setWindowTitle(f"{name}{' *' if self.dirty else ''} — {tr('Box Plot Analyzer')}")
 
     def changed(self) -> None:
         self.dirty = True
@@ -268,19 +284,11 @@ class BoxWindow(QMainWindow):
         active = any(s.group and s.usable for s in self.project.items.values())
         for action in self.plot_actions:
             action.setEnabled(active)
-        method = {
-            "iqr": "1.5 × IQR",
-            "minmax": "Min–Max",
-            "p5": "5–95%",
-            "p10": "10–90%",
-            "sd": "Mean ± SD",
-            "se": "Mean ± SE",
-        }
         self.mode_label.setText(
             "  "
-            + method[options["whisker"]]
+            + _whisker_title(options["whisker"])
             + "   ·   FF "
-            + ("%" if options["ff_percent"] else "fraction")
+            + ("%" if options["ff_percent"] else tr("fraction"))
         )
         if active:
             self.stack.setCurrentWidget(self.canvas)
@@ -289,18 +297,24 @@ class BoxWindow(QMainWindow):
             self.stack.setCurrentWidget(self.empty)
             if not self.project.items:
                 self.empty.setText(
-                    "<h2>Compare J-V measurements</h2>Add CSV files or a folder to start."
-                    "<br>Each file can belong to one group."
+                    tr(
+                        "<h2>Compare J-V measurements</h2>Add CSV files or a folder to start."
+                        "<br>Each file can belong to one group."
+                    )
                 )
             elif self.project.groups:
                 self.empty.setText(
-                    "<h2>No included measurements</h2>Assign curves to a group."
-                    "<br>Double-click an excluded file to review its data."
+                    tr(
+                        "<h2>No included measurements</h2>Assign curves to a group."
+                        "<br>Double-click an excluded file to review its data."
+                    )
                 )
             else:
                 self.empty.setText(
-                    "<h2>Create your first group</h2>Ctrl-click individual curves"
-                    " or Shift-click a range.<br>Choose <b>+ New group</b> to name the group."
+                    tr(
+                        "<h2>Create your first group</h2>Ctrl-click individual curves"
+                        " or Shift-click a range.<br>Choose <b>+ New group</b> to name the group."
+                    )
                 )
 
     def populate_stats(self) -> None:
@@ -308,12 +322,16 @@ class BoxWindow(QMainWindow):
         rows = csv.reader(io.StringIO(data))
         header = next(rows)
         self.stats.setColumnCount(len(header))
-        self.stats.setHorizontalHeaderLabels(header)
+        self.stats.setHorizontalHeaderLabels([tr(value) for value in header])
         self.stats.setRowCount(len(self.project.groups) * 4)
         for i, row in enumerate(rows):
             for j, cell in enumerate(row):
                 if j == 0:
                     cell = self.project.groups[i // 4].name
+                elif j == 2 and cell == "fraction":
+                    cell = tr("fraction")
+                elif j == 13:
+                    cell = _whisker_title(cell)
                 formatted = cell or "—"
                 if cell and j in (*range(4, 13), 14, 15):
                     formatted = f"{float(cell):.7g}"
@@ -341,11 +359,11 @@ class BoxWindow(QMainWindow):
         self.panel.search.clear()
         self.panel.select_paths([path])
         dialog = QDialog(self)
-        dialog.setWindowTitle(f"{path.name} — J-V curve and quality review")
+        dialog.setWindowTitle(f"{path.name} — {tr('J-V curve and quality review')}")
         dialog.resize(760, 710)
         layout = QVBoxLayout(dialog)
         if sample.notice or not sample.included:
-            label = QLabel(sample.notice or "Excluded from statistics")
+            label = QLabel(tr(sample.notice) if sample.notice else tr("Excluded from statistics"))
             label.setTextFormat(Qt.TextFormat.PlainText)
             label.setWordWrap(True)
             layout.addWidget(label)
@@ -364,7 +382,7 @@ class BoxWindow(QMainWindow):
             )
             ax.set(xlabel="Voltage (V)", ylabel="Current density (mA cm⁻²)")
             plot.figure.subplots_adjust(left=0.16, bottom=0.22)
-            plot.title_label.setText("Invalid scan · acquired points for review only")
+            plot.title_label.setText(tr("Invalid scan · acquired points for review only"))
             plot.canvas.draw_idle()
         layout.addWidget(plot, 3)
         details = AnalysisDetailsWidget()
@@ -373,7 +391,7 @@ class BoxWindow(QMainWindow):
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         buttons.rejected.connect(dialog.reject)
         toggle = buttons.addButton(
-            "Exclude" if sample.included else "Review / restore",
+            tr("Exclude") if sample.included else tr("Review / restore"),
             QDialogButtonBox.ButtonRole.ActionRole,
         )
         toggle.clicked.connect(dialog.accept)
@@ -396,7 +414,7 @@ class BoxWindow(QMainWindow):
         initial: bool = False,
     ) -> None:
         if not records:
-            self.statusBar().showMessage("No new measurement CSVs found.", 5000)
+            self.statusBar().showMessage(tr("No new measurement CSVs found."), 5000)
             return
         self.project.add(records)
         self.panel.search.clear()
@@ -408,11 +426,12 @@ class BoxWindow(QMainWindow):
             self.changed()
         flagged = sum(bool(s.notice) for s in self.project.items.values())
         self.statusBar().showMessage(
-            f"{len(self.project.items)} sources. "
+            tr("{count} sources.").format(count=len(self.project.items))
+            + " "
             + (
-                f"{flagged} changed or unavailable. Review excluded rows."
+                tr("{count} changed or unavailable. Review excluded rows.").format(count=flagged)
                 if flagged
-                else "Ctrl/Shift-select curves, then create or assign a group."
+                else tr("Ctrl/Shift-select curves, then create or assign a group.")
             )
         )
 
@@ -443,17 +462,17 @@ class BoxWindow(QMainWindow):
                 raise ValueError(task.error)
             callback(task.result)
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Cannot read measurements", str(exc))
+            QMessageBox.warning(self, tr("Cannot read measurements"), tr(str(exc)))
 
     def add_files(self) -> None:
         paths, _ = QFileDialog.getOpenFileNames(
-            self, "Add J-V measurements", "", "Measurements (*.csv)"
+            self, tr("Add J-V measurements"), "", tr("Measurements (*.csv)")
         )
         if paths:
             self.read_sources([Path(p) for p in paths])
 
     def add_folder(self) -> None:
-        folder = QFileDialog.getExistingDirectory(self, "Add measurement folder")
+        folder = QFileDialog.getExistingDirectory(self, tr("Add measurement folder"))
         if folder:
             self.read_sources([], Path(folder))
 
@@ -470,7 +489,7 @@ class BoxWindow(QMainWindow):
                 (p for p in paths if is_supported_measurement_csv(p)), pixel_area_cm2=area
             )
 
-        self._read("Reading measurements…", analyze, self.add_records)
+        self._read(tr("Reading measurements…"), analyze, self.add_records)
 
     def _replace(
         self,
@@ -492,9 +511,11 @@ class BoxWindow(QMainWindow):
         self.refresh()
         flagged = sum(bool(s.notice) for s in project.items.values())
         self.statusBar().showMessage(
-            f"{flagged} unavailable or changed sources excluded. Review before use."
+            tr("{count} unavailable or changed sources excluded. Review before use.").format(
+                count=flagged
+            )
             if flagged
-            else "Project ready."
+            else tr("Project ready.")
         )
 
     def new_project(self) -> None:
@@ -508,13 +529,13 @@ class BoxWindow(QMainWindow):
             return project, settings, hashlib.sha256(payload).hexdigest()
 
         self._read(
-            "Checking project sources…",
+            tr("Checking project sources…"),
             load,
             lambda result: self._replace(result[0], result[1], path, result[2]),
         )
 
     def open_project(self) -> None:
-        filename, _ = QFileDialog.getOpenFileName(self, "Open project", "", PROJECT_FILTER)
+        filename, _ = QFileDialog.getOpenFileName(self, tr("Open project"), "", tr(PROJECT_FILTER))
         if filename and self.can_replace():
             self.load_path(Path(filename))
 
@@ -525,7 +546,9 @@ class BoxWindow(QMainWindow):
         path = self.project_path
         expected = self._project_digest
         if path is None or save_as:
-            target = self._target("Save project", path or Path("Experiment.jvbox"), PROJECT_FILTER)
+            target = self._target(
+                tr("Save project"), path or Path("Experiment.jvbox"), tr(PROJECT_FILTER)
+            )
             if target is None:
                 return False
             path, expected = target
@@ -534,25 +557,25 @@ class BoxWindow(QMainWindow):
                 path, self.project.to_json(self.options).encode("utf-8"), expected_digest=expected
             )
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Cannot save project", str(exc))
+            QMessageBox.warning(self, tr("Cannot save project"), tr(str(exc)))
             return False
         self.project_path = path
         self.dirty = False
         self._update_title()
-        self.statusBar().showMessage(f"Saved {path}", 5000)
+        self.statusBar().showMessage(tr("Saved {path}").format(path=path), 5000)
         return True
 
     def can_replace(self) -> bool:
         if self.task is not None:
-            self.statusBar().showMessage("Wait for the current import to finish.", 4000)
+            self.statusBar().showMessage(tr("Wait for the current import to finish."), 4000)
             return False
         if not self.dirty:
             return True
         buttons = QMessageBox.StandardButton
         choice = QMessageBox.question(
             self,
-            "Save project?",
-            "Save changes to this box plot project?",
+            tr("Save project?"),
+            tr("Save changes to this box plot project?"),
             buttons.Save | buttons.Discard | buttons.Cancel,
             buttons.Save,
         )
@@ -578,7 +601,7 @@ class BoxWindow(QMainWindow):
         try:
             digest = document_digest(target) if target.exists() else None
         except (ValueError, OSError) as exc:
-            QMessageBox.warning(self, "Cannot save file", str(exc))
+            QMessageBox.warning(self, tr("Cannot save file"), tr(str(exc)))
             return None
         if digest and not confirm_file_overwrite(self, target):
             return None
@@ -586,7 +609,7 @@ class BoxWindow(QMainWindow):
 
     def save_table(self, raw: bool) -> None:
         suggested = Path("jv_box_measurements.csv" if raw else "jv_box_statistics.csv")
-        target = self._target("Save table", suggested, "CSV (*.csv)")
+        target = self._target(tr("Save table"), suggested, "CSV (*.csv)")
         if target is None:
             return
         path, digest = target
@@ -594,9 +617,9 @@ class BoxWindow(QMainWindow):
             save_document(
                 path, self.project.csv_bytes(self.options, raw=raw), expected_digest=digest
             )
-            self.statusBar().showMessage(f"Saved {path}", 5000)
+            self.statusBar().showMessage(tr("Saved {path}").format(path=path), 5000)
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Cannot save table", str(exc))
+            QMessageBox.warning(self, tr("Cannot save table"), tr(str(exc)))
 
     def image_bytes(self, metric: str | None, fmt: str) -> bytes:
         width, height = map(float, self.canvas.figure.get_size_inches())
@@ -605,7 +628,7 @@ class BoxWindow(QMainWindow):
         dpi = 600 if self.dpi.currentIndex() else 300
         if fmt == "png" and width * height * dpi * dpi > MAX_PNG_PIXELS:
             raise ValueError(
-                "The PNG exceeds 80 megapixels. Reduce the window size or choose 300 DPI."
+                tr("The PNG exceeds 80 megapixels. Reduce the window size or choose 300 DPI.")
             )
         return export_box(self.project, self.options, metric, fmt, dpi, (width, height))
 
@@ -621,12 +644,16 @@ class BoxWindow(QMainWindow):
                     mime.setData("image/svg+xml", payload)
                     mime.setText(payload.decode("utf-8"))
                 QApplication.clipboard().setMimeData(mime)
-                self.statusBar().showMessage(f"Copied {fmt.upper()} to clipboard.", 4000)
+                self.statusBar().showMessage(
+                    tr("Copied {format} to clipboard.").format(format=fmt.upper()), 4000
+                )
                 return
             kind = PlotExportFormat(fmt)
             targets: list[tuple[str | None, PreparedPlotExport]] = []
             if mode == "split":
-                folder = QFileDialog.getExistingDirectory(self, "Choose folder for four figures")
+                folder = QFileDialog.getExistingDirectory(
+                    self, tr("Choose folder for four figures")
+                )
                 if not folder:
                     return
                 for key in METRICS:
@@ -662,7 +689,12 @@ class BoxWindow(QMainWindow):
             finally:
                 QApplication.restoreOverrideCursor()
             self.statusBar().showMessage(
-                f"Saved {len(targets)} figure(s) in {targets[0][1].target.parent}", 5000
+                tr("Saved {count} figure(s) in {path}").format(
+                    count=len(targets), path=targets[0][1].target.parent
+                ),
+                5000,
             )
         except (OSError, RuntimeError, ValueError, MemoryError) as exc:
-            QMessageBox.warning(self, "Cannot export figure", str(exc) or "Insufficient memory.")
+            QMessageBox.warning(
+                self, tr("Cannot export figure"), tr(str(exc)) or tr("Insufficient memory.")
+            )

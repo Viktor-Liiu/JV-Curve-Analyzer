@@ -13,7 +13,7 @@ import matplotlib
 import numpy as np
 import pandas as pd
 from PySide6 import __version__ as pyside_version
-from PySide6.QtCore import QRectF, QSettings, QSize, Qt, QUrl, qVersion
+from PySide6.QtCore import QLocale, QRectF, QSettings, QSize, Qt, QUrl, qVersion
 from PySide6.QtGui import (
     QColor,
     QDesktopServices,
@@ -44,6 +44,7 @@ from PySide6.QtWidgets import (
 )
 
 from jv_curve_analyzer.core.measurement_profile import FIXED_PROFILE
+from jv_curve_analyzer.i18n import current_language, tr
 from jv_curve_analyzer.services.settings_service import SettingsService
 from jv_curve_analyzer.ui.branding import application_icon, load_author_avatar
 from jv_curve_analyzer.ui.window_geometry import fit_window_to_available_screen
@@ -132,7 +133,7 @@ class AboutDialog(QDialog):
     ) -> None:
         super().__init__(parent)
         self.setObjectName("about_dialog")
-        self.setWindowTitle(f"About {APPLICATION_NAME}")
+        self.setWindowTitle(tr("About {app}").format(app=APPLICATION_NAME))
         self.setWindowIcon(application_icon())
         self.setModal(True)
         self.setSizeGripEnabled(True)
@@ -221,14 +222,14 @@ class AboutDialog(QDialog):
 
         self.technical_details_button = QToolButton(self.content_widget)
         self.technical_details_button.setObjectName("technical_details_button")
-        self.technical_details_button.setText("Technical details")
+        self.technical_details_button.setText(tr("Technical details"))
         self.technical_details_button.setCheckable(True)
         self.technical_details_button.setChecked(False)
         self.technical_details_button.setArrowType(Qt.ArrowType.RightArrow)
         self.technical_details_button.setToolButtonStyle(
             Qt.ToolButtonStyle.ToolButtonTextBesideIcon
         )
-        self.technical_details_button.setAccessibleName("Technical details")
+        self.technical_details_button.setAccessibleName(tr("Technical details"))
         self.technical_details_button.toggled.connect(self._technical_details_toggled)
         content_layout.addWidget(self.technical_details_button)
 
@@ -237,8 +238,8 @@ class AboutDialog(QDialog):
         content_layout.addWidget(self.technical_details_widget)
 
         self.footer_label = QLabel(
-            "Designed for fast and reproducible photovoltaic J-V analysis.\n"
-            f"© 2026 {AUTHOR_NAME}",
+            tr("Designed for fast and reproducible photovoltaic J-V analysis.")
+            + f"\n© 2026 {AUTHOR_NAME}",
             self.content_widget,
         )
         self.footer_label.setObjectName("about_footer_label")
@@ -250,24 +251,27 @@ class AboutDialog(QDialog):
         root_layout.addWidget(self.scroll_area, 1)
 
         self.copy_status_label = QLabel("", self)
+        self.copy_status_label.setWordWrap(True)
         self.copy_status_label.setObjectName("about_copy_status")
         self.copy_status_label.setSizePolicy(
             QSizePolicy.Policy.Expanding,
             QSizePolicy.Policy.Preferred,
         )
 
-        self.github_profile_button = QPushButton("Open GitHub Profile", self)
+        self.github_profile_button = QPushButton(tr("Open GitHub Profile"), self)
         self.github_profile_button.setObjectName("open_github_profile_button")
-        self.github_profile_button.setAccessibleName(f"Open {AUTHOR_NAME} on GitHub")
+        self.github_profile_button.setAccessibleName(
+            tr("Open {author} on GitHub").format(author=AUTHOR_NAME)
+        )
         self.github_profile_button.clicked.connect(self.open_github_profile)
 
-        self.copy_system_info_button = QPushButton("Copy System Info", self)
+        self.copy_system_info_button = QPushButton(tr("Copy System Info"), self)
         self.copy_system_info_button.setObjectName("copy_system_info_button")
         self.copy_system_info_button.clicked.connect(self.copy_system_info)
         # Compatibility aliases for the earlier compact About API.
         self.copy_diagnostics_button = self.copy_system_info_button
 
-        self.close_button = QPushButton("Close", self)
+        self.close_button = QPushButton(tr("Close"), self)
         self.close_button.setObjectName("about_close_button")
         self.close_button.clicked.connect(self.reject)
         self.close_button.setDefault(True)
@@ -318,9 +322,9 @@ class AboutDialog(QDialog):
                 raise RuntimeError("The clipboard did not accept the system information")
         except OSError, RuntimeError, TypeError, ValueError:
             logging.getLogger(__name__).exception("Could not copy system information")
-            self.copy_status_label.setText("Could not copy system information. Try again.")
+            self.copy_status_label.setText(tr("Could not copy system information. Try again."))
             return
-        self.copy_status_label.setText("System information copied")
+        self.copy_status_label.setText(tr("System information copied"))
 
     def copy_diagnostics(self) -> None:
         """Compatibility wrapper for the earlier action name."""
@@ -336,8 +340,8 @@ class AboutDialog(QDialog):
             return
         QMessageBox.warning(
             self,
-            "Could Not Open GitHub",
-            "The GitHub profile could not be opened in the default browser.",
+            tr("Could Not Open GitHub"),
+            tr("The GitHub profile could not be opened in the default browser."),
         )
 
     def _build_header(self, parent: QWidget) -> QFrame:
@@ -353,7 +357,7 @@ class AboutDialog(QDialog):
         self.icon_label.setFixedSize(QSize(96, 96))
         self.icon_label.setPixmap(application_icon().pixmap(QSize(92, 92)))
         self.icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.icon_label.setAccessibleName(f"{APPLICATION_NAME} application icon")
+        self.icon_label.setAccessibleName(tr("{app} application icon").format(app=APPLICATION_NAME))
         self.header_layout.addWidget(self.icon_label, 0, 0)
 
         self.header_text_widget = QWidget(header)
@@ -375,7 +379,7 @@ class AboutDialog(QDialog):
         self.title_label.setFont(title_font)
         text_layout.addWidget(self.title_label)
 
-        self.subtitle_label = QLabel(APPLICATION_SUBTITLE, header)
+        self.subtitle_label = QLabel(tr(APPLICATION_SUBTITLE), header)
         self.subtitle_label.setObjectName("about_subtitle")
         self.subtitle_label.setWordWrap(True)
         self.subtitle_label.setSizePolicy(
@@ -388,17 +392,17 @@ class AboutDialog(QDialog):
         self.badges_layout.setContentsMargins(0, 0, 0, 0)
         self.badges_layout.setSpacing(8)
         self.version_label = _badge(
-            f"Version {__version__}",
+            tr("Version {version}").format(version=__version__),
             "about_version_badge",
             self.header_text_widget,
         )
         self.channel_badge = _badge(
-            RELEASE_CHANNEL,
+            tr(RELEASE_CHANNEL),
             "about_release_channel_badge",
             self.header_text_widget,
         )
         self.mode_badge = _badge(
-            APPLICATION_MODE,
+            tr(APPLICATION_MODE),
             "about_mode_badge",
             self.header_text_widget,
         )
@@ -418,10 +422,12 @@ class AboutDialog(QDialog):
         layout.setSpacing(7)
 
         self.description_label = QLabel(
-            "A local photovoltaic-data application for scanning measurement folders, "
-            "calculating validated J-V metrics, reviewing single and overlaid curves, "
-            "performing quality-control checks, and producing reproducible tabular and "
-            "graphical exports without modifying the original measurement files.",
+            tr(
+                "A local photovoltaic-data application for scanning measurement folders, "
+                "calculating validated J-V metrics, reviewing single and overlaid curves, "
+                "performing quality-control checks, and producing reproducible tabular and "
+                "graphical exports without modifying the original measurement files."
+            ),
             panel,
         )
         self.description_label.setObjectName("about_description")
@@ -430,9 +436,11 @@ class AboutDialog(QDialog):
         layout.addWidget(self.description_label)
 
         self.attribution_label = QLabel(
-            "Scientific J-V behavior is validated against the Perovskite Lab Tracker reference "
-            "implementation. J-V Curve Analyzer remains a standalone application; Perovskite "
-            "Lab Tracker is not a runtime dependency.",
+            tr(
+                "Scientific J-V behavior is validated against the Perovskite Lab Tracker reference "
+                "implementation. J-V Curve Analyzer remains a standalone application; Perovskite "
+                "Lab Tracker is not a runtime dependency."
+            ),
             panel,
         )
         self.attribution_label.setObjectName("standalone_attribution")
@@ -442,7 +450,7 @@ class AboutDialog(QDialog):
         return panel
 
     def _build_author_group(self, parent: QWidget) -> QGroupBox:
-        group = QGroupBox("Author", parent)
+        group = QGroupBox(tr("Author"), parent)
         group.setObjectName("about_author_group")
         layout = QVBoxLayout(group)
         layout.setContentsMargins(16, 20, 16, 14)
@@ -452,9 +460,11 @@ class AboutDialog(QDialog):
         self.author_portrait_label.setObjectName("about_author_portrait")
         self.author_portrait_label.setFixedSize(AUTHOR_AVATAR_SIZE)
         self.author_portrait_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.author_portrait_label.setAccessibleName(f"GitHub avatar for {AUTHOR_NAME}")
+        self.author_portrait_label.setAccessibleName(
+            tr("GitHub avatar for {author}").format(author=AUTHOR_NAME)
+        )
 
-        heading = QLabel("Developed by", group)
+        heading = QLabel(tr("Developed by"), group)
         heading.setObjectName("about_author_heading")
         heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
@@ -478,12 +488,16 @@ class AboutDialog(QDialog):
             | Qt.TextInteractionFlag.LinksAccessibleByKeyboard
         )
         self.github_link_label.setOpenExternalLinks(False)
-        self.github_link_label.setAccessibleName(f"Open GitHub profile for {GITHUB_USERNAME}")
+        self.github_link_label.setAccessibleName(
+            tr("Open GitHub profile for {username}").format(username=GITHUB_USERNAME)
+        )
         self.github_link_label.linkActivated.connect(lambda _url: self.open_github_profile())
 
-        self.author_profile_button = QPushButton("Open GitHub Profile", group)
+        self.author_profile_button = QPushButton(tr("Open GitHub Profile"), group)
         self.author_profile_button.setObjectName("author_card_github_profile_button")
-        self.author_profile_button.setAccessibleName(f"Open {AUTHOR_NAME} on GitHub")
+        self.author_profile_button.setAccessibleName(
+            tr("Open {author} on GitHub").format(author=AUTHOR_NAME)
+        )
         self.author_profile_button.clicked.connect(self.open_github_profile)
 
         layout.addWidget(self.author_portrait_label, 0, Qt.AlignmentFlag.AlignHCenter)
@@ -538,19 +552,19 @@ class AboutDialog(QDialog):
         self.author_portrait_label.setPixmap(pixmap)
         self.author_portrait_label.setProperty("portraitSource", self._author_portrait_source)
         self.author_portrait_label.setAccessibleDescription(
-            f"Author avatar source: {self._author_portrait_source}"
+            tr("Author avatar source: {source}").format(source=tr(self._author_portrait_source))
         )
         self._author_portrait_device_pixel_ratio = device_pixel_ratio
 
     def _build_capabilities_group(self, parent: QWidget) -> QGroupBox:
-        group = QGroupBox("Capability Overview", parent)
+        group = QGroupBox(tr("Capability Overview"), parent)
         group.setObjectName("about_capabilities_group")
         self.capabilities_layout = QGridLayout(group)
         self.capabilities_layout.setContentsMargins(12, 18, 12, 12)
         self.capabilities_layout.setHorizontalSpacing(10)
         self.capabilities_layout.setVerticalSpacing(10)
         for index, (title, description) in enumerate(_CAPABILITIES):
-            card, description_label = _capability_panel(title, description, group)
+            card, description_label = _capability_panel(tr(title), tr(description), group)
             self.capability_cards[title] = card
             self.capability_description_labels[title] = description_label
             self.capabilities_layout.addWidget(card, index // 2, index % 2)
@@ -559,7 +573,7 @@ class AboutDialog(QDialog):
         return group
 
     def _build_information_group(self, parent: QWidget) -> QGroupBox:
-        group = QGroupBox("System and Application Information", parent)
+        group = QGroupBox(tr("System and Application Information"), parent)
         self.information_group = group
         group.setObjectName("about_system_info_group")
         self.system_information_layout = QGridLayout(group)
@@ -569,8 +583,8 @@ class AboutDialog(QDialog):
 
         version_map = dict(runtime_versions())
         rows = (
-            (("Version", __version__), ("Release channel", RELEASE_CHANNEL)),
-            (("Release date", __release_date__), ("Author", AUTHOR_NAME)),
+            (("Version", __version__), ("Release channel", tr(RELEASE_CHANNEL))),
+            (("Release date", _display_release_date()), ("Author", AUTHOR_NAME)),
             (("Python", version_map["Python"]), ("PySide6", version_map["PySide6"])),
             (("Qt", version_map["Qt"]), ("Platform", platform.platform())),
             (
@@ -578,10 +592,15 @@ class AboutDialog(QDialog):
                     "Default pixel area",
                     _format_pixel_area(FIXED_PROFILE.default_pixel_area_cm2),
                 ),
-                ("Application mode", APPLICATION_MODE),
+                ("Application mode", tr(APPLICATION_MODE)),
             ),
             (
-                ("Measurement profile", _measurement_profile_text()),
+                (
+                    "Measurement profile",
+                    tr("{voltage}, {current}, voltage inverted, current normal").format(
+                        voltage=FIXED_PROFILE.voltage_column, current=FIXED_PROFILE.current_column
+                    ),
+                ),
                 ("Settings path", self._settings_path),
             ),
             (
@@ -592,12 +611,14 @@ class AboutDialog(QDialog):
         for row, pair in enumerate(rows):
             for side, (label_text, value_text) in enumerate(pair):
                 column = side * 2
-                key = QLabel(label_text, group)
+                key = QLabel(tr(label_text), group)
                 key.setObjectName("about_system_info_key")
                 key_font = QFont(key.font())
                 key_font.setBold(True)
                 key.setFont(key_font)
-                value = QLabel(value_text, group)
+                value = QLabel(
+                    tr("Not available") if value_text == "Not available" else value_text, group
+                )
                 value.setObjectName("about_system_info_value")
                 value.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
                 value.setWordWrap(True)
@@ -634,8 +655,8 @@ class AboutDialog(QDialog):
         self.profile_value_labels = {
             "Voltage column": _hidden_label(FIXED_PROFILE.voltage_column, group),
             "Current column": _hidden_label(FIXED_PROFILE.current_column, group),
-            "Voltage sign": _hidden_label("Inverted", group),
-            "Current sign": _hidden_label("Normal", group),
+            "Voltage sign": _hidden_label(tr("Inverted"), group),
+            "Current sign": _hidden_label(tr("Normal"), group),
             "Default pixel area": _hidden_label(
                 f"{FIXED_PROFILE.default_pixel_area_cm2:.3f} cm²",
                 group,
@@ -644,7 +665,7 @@ class AboutDialog(QDialog):
                 f"{FIXED_PROFILE.illumination_mw_cm2:g} mW cm⁻²",
                 group,
             ),
-            "View": _hidden_label("Processed view only", group),
+            "View": _hidden_label(tr("Processed view only"), group),
         }
         return group
 
@@ -665,14 +686,16 @@ class AboutDialog(QDialog):
             ("Log path", self._log_path),
         )
         for row, (label_text, value_text) in enumerate(details):
-            key = QLabel(label_text, frame)
+            key = QLabel(tr(label_text), frame)
             key_font = QFont(key.font())
             key_font.setBold(True)
             key.setFont(key_font)
             key.setWordWrap(True)
             key.setMinimumWidth(0)
             key.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-            value = QLabel(value_text, frame)
+            value = QLabel(
+                tr("Not available") if value_text == "Not available" else value_text, frame
+            )
             value.setWordWrap(True)
             value.setMinimumWidth(0)
             value.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -753,7 +776,9 @@ class AboutDialog(QDialog):
 
         information_columns = 1 if mode == "narrow" else 2
         self.information_group.setTitle(
-            "System Information" if mode == "narrow" else "System and Application Information"
+            tr("System Information")
+            if mode == "narrow"
+            else tr("System and Application Information")
         )
         for key, value in self._system_information_widgets:
             self.system_information_layout.removeWidget(key)
@@ -883,6 +908,16 @@ class AboutDialog(QDialog):
                 color: palette(mid);
             }
             """)
+
+
+def _display_release_date() -> str:
+    """Localize only the on-screen date, never the version metadata or report."""
+    if current_language() == "en":
+        return __release_date__
+    date = QLocale("en_US").toDate(__release_date__, "MMMM d, yyyy")
+    if not date.isValid():
+        return __release_date__
+    return QLocale(current_language()).toString(date, QLocale.FormatType.LongFormat)
 
 
 def _diagnostic_rows(

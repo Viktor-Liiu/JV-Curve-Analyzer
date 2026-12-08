@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 
 from jv_curve_analyzer.core.models import AnalysisRecord, AnalysisStatus
 from jv_curve_analyzer.core.overlay import OverlayMode
+from jv_curve_analyzer.i18n import tr
 from jv_curve_analyzer.plotting.overlay_legend_model import (
     OverlayLegendColumn,
     OverlayLegendTableModel,
@@ -55,6 +56,7 @@ from jv_curve_analyzer.plotting.plot_theme import (
     apply_plot_theme,
 )
 from jv_curve_analyzer.services.performance_monitor import measure_performance
+from jv_curve_analyzer.translations.measurements import preview_font
 from jv_curve_analyzer.ui.widgets.matplotlib_canvas import TeardownSafeFigureCanvas
 
 NORMAL_OVERLAY_MAX = 50
@@ -143,8 +145,8 @@ class OverlayPlotWidget(QWidget):
         self.legend_toggle = QToolButton(self)
         self.legend_toggle.setObjectName("overlay_legend_toggle")
         self.legend_toggle.setCheckable(True)
-        self.legend_toggle.setAccessibleName("Toggle overlay curve legend")
-        self.legend_toggle.setToolTip("Show or hide the scrollable overlay curve legend")
+        self.legend_toggle.setAccessibleName(tr("Toggle overlay curve legend"))
+        self.legend_toggle.setToolTip(tr("Show or hide the scrollable overlay curve legend"))
         self.legend_toggle.toggled.connect(self._set_legend_expanded)
 
         self.axes: Any | None = None
@@ -235,7 +237,7 @@ class OverlayPlotWidget(QWidget):
         self.mode = resolved_mode
         self._legend_expanded = resolved_mode is OverlayMode.NORMAL
         if not plotted:
-            self._show_message("No valid or warning curves are available to plot.")
+            self._show_message(tr("No valid or warning curves are available to plot."))
             self.status_label.setText(_status_text(summary))
             self.status_label.setToolTip(_status_tooltip(summary))
             return summary
@@ -266,7 +268,7 @@ class OverlayPlotWidget(QWidget):
     def show_empty(self, message: str = "Select two or more analyzed files to compare.") -> None:
         """Show a neutral no-selection state and discard any earlier overlay."""
         self.clear()
-        self._show_message(message, state=OverlayPlotState.EMPTY)
+        self._show_message(tr(message), state=OverlayPlotState.EMPTY)
 
     def clear(self) -> None:
         """Release cached records and artists without rendering a hidden message."""
@@ -368,7 +370,7 @@ class OverlayPlotWidget(QWidget):
     def _create_legend_view(self) -> QTableView:
         view = QTableView(self)
         view.setObjectName("overlay_legend_view")
-        view.setAccessibleName("Overlay curve legend")
+        view.setAccessibleName(tr("Overlay curve legend"))
         view.setModel(self.legend_model)
         view.setMinimumWidth(OVERLAY_LEGEND_MINIMUM_WIDTH)
         view.setMaximumWidth(OVERLAY_LEGEND_MAXIMUM_WIDTH)
@@ -416,14 +418,16 @@ class OverlayPlotWidget(QWidget):
         self.legend_toggle.setChecked(view_visible)
         self.legend_toggle.blockSignals(previous)
         if view_visible:
-            self.legend_toggle.setText("Hide legend")
+            self.legend_toggle.setText(tr("Hide legend"))
             self.legend_toggle.setAccessibleDescription(
-                "The curve legend is expanded. Activate to collapse it."
+                tr("The curve legend is expanded. Activate to collapse it.")
             )
         else:
-            self.legend_toggle.setText(f"Show legend ({len(self.legend_model.entries)})")
+            self.legend_toggle.setText(
+                tr("Show legend ({count})").format(count=len(self.legend_model.entries))
+            )
             self.legend_toggle.setAccessibleDescription(
-                "The curve legend is collapsed. Activate to expand it."
+                tr("The curve legend is collapsed. Activate to expand it.")
             )
 
     def _show_message(
@@ -447,6 +451,8 @@ class OverlayPlotWidget(QWidget):
             ha="center",
             va="center",
             wrap=True,
+            fontfamily=preview_font(),
+            parse_math=False,
             color=effective_theme.text_color,
             transform=self.axes.transAxes,
         )
@@ -472,29 +478,41 @@ def _mode_for_count(preview_count: int) -> OverlayMode:
 
 
 def _status_text(summary: OverlayRenderSummary) -> str:
-    mode_suffix = " (simplified)" if summary.mode is OverlayMode.SIMPLIFIED else ""
-    status = (
-        f"{summary.plotted_count} curves{mode_suffix}: "
-        f"{summary.valid_count} valid, {summary.warning_count} warning"
+    mode_suffix = tr(" (simplified)") if summary.mode is OverlayMode.SIMPLIFIED else ""
+    status = tr("{count} curves{mode}: {valid} valid, {warning} warning").format(
+        count=summary.plotted_count,
+        mode=mode_suffix,
+        valid=summary.valid_count,
+        warning=summary.warning_count,
     )
     if summary.omitted_count:
-        status += f"; preview {summary.preview_count}/{summary.selected_count}"
+        status += tr("; preview {preview}/{selected}").format(
+            preview=summary.preview_count, selected=summary.selected_count
+        )
     if summary.excluded_invalid_count:
-        status += f"; {summary.excluded_invalid_count} invalid excluded"
+        status += tr("; {count} invalid excluded").format(count=summary.excluded_invalid_count)
     return status
 
 
 def _status_tooltip(summary: OverlayRenderSummary) -> str:
-    mode_prefix = "Simplified overlay" if summary.mode is OverlayMode.SIMPLIFIED else "Overlay"
-    status = (
-        f"{mode_prefix}: {summary.plotted_count} curve(s) shown "
-        f"({summary.valid_count} valid, {summary.warning_count} warning)"
+    mode_prefix = (
+        tr("Simplified overlay") if summary.mode is OverlayMode.SIMPLIFIED else tr("Overlay")
+    )
+    status = tr("{mode}: {count} curve(s) shown ({valid} valid, {warning} warning)").format(
+        mode=mode_prefix,
+        count=summary.plotted_count,
+        valid=summary.valid_count,
+        warning=summary.warning_count,
     )
     if summary.omitted_count:
-        status += f" from a {summary.preview_count}-of-{summary.selected_count} confirmed preview"
+        status += tr(" from a {preview}-of-{selected} confirmed preview").format(
+            preview=summary.preview_count, selected=summary.selected_count
+        )
     if summary.excluded_invalid_count:
-        status += f"; {summary.excluded_invalid_count} invalid/unplottable excluded"
-    return f"{status}."
+        status += tr("; {count} invalid/unplottable excluded").format(
+            count=summary.excluded_invalid_count
+        )
+    return tr("{status}.").format(status=status)
 
 
 def _record_key(record: AnalysisRecord) -> str:

@@ -75,6 +75,24 @@ def validate_preview_exports(request: PlotExportRequest | None, directory: Path)
             raise RuntimeError("Packaged SVG export has no SVG root")
 
 
+def validate_languages(app: QApplication) -> None:
+    """Check that UI catalogs and Qt's own translations ship together."""
+    from jv_curve_analyzer.i18n import LANGUAGES, current_language, install_language, tr
+
+    previous = current_language()
+    try:
+        for language in LANGUAGES:
+            install_language(app, language)
+            examples = ("Refresh", "Plot Settings", "Quick Access", "Technical details")
+            texts = [tr(source) for source in examples]
+            texts.append(app.translate("QPlatformTheme", "Cancel"))
+            for source, label in zip((*examples, "Cancel"), texts, strict=True):
+                if (source == label) != (language == "en"):
+                    raise RuntimeError(f"Unexpected {language} translation for {source}")
+    finally:
+        install_language(app, previous)
+
+
 def validate_box_workspace(window: MainWindow, directory: Path) -> None:
     """Exercise the same selection, project reload and export paths used by the frozen app."""
     from PySide6.QtGui import QImage
@@ -92,12 +110,15 @@ def validate_box_workspace(window: MainWindow, directory: Path) -> None:
             box.project.create_group(name, color)
             box.project.assign(paths[index:6:2], name)
         box.panel.refresh()
+        box.options.update(label_min=True, label_max=True, label_mean=True)
         box.refresh()
         if len(box.canvas.panels) != 4 or len(box.project.values("B", "ff", True)) != 3:
             raise RuntimeError("Unexpected grouped box plot results")
         path = directory / "sample.jvbox"
         save_document(path, box.project.to_json(box.options).encode("utf-8"))
         project, options = BoxProject.from_json(path.read_text(encoding="utf-8"))
+        if options != box.options:
+            raise RuntimeError("Reopened box plot options changed")
         if project.csv_bytes(options, raw=False) != box.project.csv_bytes(box.options, raw=False):
             raise RuntimeError("Reopened box plot statistics changed")
         if QImage.fromData(box.image_bytes(None, "png")).isNull():

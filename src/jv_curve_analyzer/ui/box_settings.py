@@ -42,6 +42,7 @@ from jv_curve_analyzer.core.box_style import (
     normalize_style,
     validated_axis,
 )
+from jv_curve_analyzer.i18n import tr
 from jv_curve_analyzer.ui.widgets.no_wheel import (
     NoWheelComboBox,
     NoWheelDoubleSpinBox,
@@ -92,6 +93,8 @@ _BUILTINS: dict[str, dict[str, Any]] = {
 _METRIC_NAMES = {"voc": "Voc", "jsc": "Jsc", "ff": "FF", "pce": "PCE"}
 _MOVABLE_COLORS = {"point_color", "box_color"}
 _CHOICES = {
+    "short": "Short names",
+    "full": "Full names",
     "iqr": "1.5 × IQR",
     "minmax": "Minimum to maximum",
     "p5": "5th to 95th percentile",
@@ -133,9 +136,9 @@ class _ColorField(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.button, 1)
-        self.use_group = QCheckBox("Group")
-        self.use_group.setToolTip("Use the color assigned to each group")
-        self.use_group.setAccessibleName(f"{label} from group")
+        self.use_group = QCheckBox(tr("Group"))
+        self.use_group.setToolTip(tr("Use the color assigned to each group"))
+        self.use_group.setAccessibleName(tr("{label} from group").format(label=label))
         self.use_group.setVisible(group)
         self.use_group.toggled.connect(self.button.setDisabled)
         self.use_group.toggled.connect(lambda _: self.changed.emit())
@@ -153,7 +156,7 @@ class _ColorField(QWidget):
         self.button.setText(color)
 
     def _choose(self) -> None:
-        selected = QColorDialog.getColor(QColor(self.button.text()), self, "Select a color")
+        selected = QColorDialog.getColor(QColor(self.button.text()), self, tr("Select a color"))
         if selected.isValid():
             self.set_value(selected.name())
             self.changed.emit()
@@ -194,7 +197,7 @@ class BoxSettingsDialog(QDialog):
         self, style: dict[str, Any], settings: QSettings, parent: QWidget | None = None
     ) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Plot Settings")
+        self.setWindowTitle(tr("Plot Settings"))
         self.setSizeGripEnabled(True)
         self._settings = settings
         self._original = normalize_style(style)
@@ -212,16 +215,16 @@ class BoxSettingsDialog(QDialog):
         outer.setContentsMargins(16, 14, 16, 14)
         outer.setSpacing(10)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Style template"))
+        row.addWidget(QLabel(tr("Style template")))
         self.templates = NoWheelComboBox()
-        self.templates.setAccessibleName("Style template")
+        self.templates.setAccessibleName(tr("Style template"))
         self.templates.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
         row.addWidget(self.templates, 1)
-        self.load_button = _push("Load")
-        self.save_button = _push("Save As…")
-        self.delete_button = _push("Delete")
+        self.load_button = _push(tr("Load"))
+        self.save_button = _push(tr("Save As…"))
+        self.delete_button = _push(tr("Delete"))
         for button in (self.load_button, self.save_button, self.delete_button):
             row.addWidget(button)
         self.load_button.clicked.connect(self._load)
@@ -237,12 +240,12 @@ class BoxSettingsDialog(QDialog):
         self.status = QLabel()
         self.status.setWordWrap(True)
         self.status.setTextFormat(Qt.TextFormat.PlainText)
-        self.status.setAccessibleName("Plot settings status")
+        self.status.setAccessibleName(tr("Plot settings status"))
         outer.addWidget(self.status)
         self.buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
-        revert = self.buttons.addButton("Revert edits", QDialogButtonBox.ButtonRole.ResetRole)
+        revert = self.buttons.addButton(tr("Revert edits"), QDialogButtonBox.ButtonRole.ResetRole)
         revert.clicked.connect(lambda: self._populate(self._original))
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
@@ -264,24 +267,26 @@ class BoxSettingsDialog(QDialog):
         grid.setColumnStretch(0, 1)
         grid.setColumnStretch(1, 1)
         grid.setRowStretch(10, 1)
-        self.tabs.addTab(scroll, title)
+        self.tabs.addTab(scroll, tr(title))
         return grid
 
     def _axes_page(self) -> None:
         grid = self._page("Axes")
         bar = QHBoxLayout()
-        bar.addWidget(QLabel("Fill factor"))
+        bar.addWidget(QLabel(tr("Fill factor")))
         self.ff_units = NoWheelComboBox()
-        self.ff_units.addItem("Percent (%)", True)
-        self.ff_units.addItem("Fraction (0–1)", False)
-        self.ff_units.setAccessibleName("Fill factor display units")
+        self.ff_units.addItem(tr("Percent (%)"), True)
+        self.ff_units.addItem(tr("Fraction (0–1)"), False)
+        self.ff_units.setAccessibleName(tr("Fill factor display units"))
         self.ff_units.currentIndexChanged.connect(self._switch_units)
         bar.addWidget(self.ff_units)
         bar.addStretch()
         grid.addLayout(bar, 0, 0, 1, 2)
         hint = QLabel(
-            "Leave a limit or major step blank for automatic scaling. "
-            "FF limits and steps convert when you change units."
+            tr(
+                "Leave a limit or major step blank for automatic scaling. "
+                "FF limits and steps convert when you change units."
+            )
         )
         hint.setWordWrap(True)
         grid.addWidget(hint, 1, 0, 1, 2)
@@ -293,7 +298,7 @@ class BoxSettingsDialog(QDialog):
         ):
             form.setVerticalSpacing(6)
             for column, label in enumerate(labels):
-                form.addWidget(QLabel(label), 0, column)
+                form.addWidget(QLabel(tr(label)), 0, column)
                 if column:
                     form.setColumnStretch(column, 1)
         for row, metric in enumerate(METRICS, 1):
@@ -301,12 +306,19 @@ class BoxSettingsDialog(QDialog):
             ranges.addWidget(QLabel(name), row, 0)
             captions.addWidget(QLabel(name), row, 0)
             self.axis_fields[metric] = {}
-            for column, key in enumerate(("min", "max", "tick", "title", "ylabel")):
+            captions_by_key = {
+                "min": "Minimum",
+                "max": "Maximum",
+                "tick": "Major step",
+                "title": "Panel title",
+                "ylabel": "Y-axis label",
+            }
+            for column, (key, caption) in enumerate(captions_by_key.items()):
                 edit = QLineEdit()
                 edit.setObjectName(f"box_{metric}_{key}")
-                edit.setAccessibleName(f"{name} {key}")
+                edit.setAccessibleName(f"{name} {tr(caption)}")
                 edit.setMaxLength(48 if column < 3 else TEXT_LIMIT)
-                edit.setPlaceholderText("Auto" if column < 3 else "Default")
+                edit.setPlaceholderText(tr("Auto") if column < 3 else tr("Default"))
                 edit.setMinimumWidth(72)
                 edit.textChanged.connect(self._changed)
                 self.axis_fields[metric][key] = edit
@@ -315,9 +327,9 @@ class BoxSettingsDialog(QDialog):
                 else:
                     captions.addWidget(edit, row, column - 2)
             minor = NoWheelSpinBox()
-            minor.setAccessibleName(f"{name} minor divisions")
+            minor.setAccessibleName(f"{name} {tr('Minor divisions')}")
             minor.setRange(0, 10)
-            minor.setSpecialValueText("Off")
+            minor.setSpecialValueText(tr("Off"))
             minor.valueChanged.connect(self._changed)
             self.minors[metric] = minor
             ranges.addWidget(minor, row, 4)
@@ -395,10 +407,28 @@ class BoxSettingsDialog(QDialog):
             "Annotations",
             (
                 ("show_n", "Sample counts"),
-                ("show_values", "Summary values"),
                 ("show_legend", "Legend"),
             ),
         )
+        grid = self._page("Values")
+        self._group(
+            grid,
+            0,
+            0,
+            "Numeric labels",
+            (
+                ("label_max", "Maximum"),
+                ("label_min", "Minimum"),
+                ("label_mean", "Mean"),
+                ("label_median", "Median"),
+                ("label_q1", "First quartile (Q1)"),
+                ("label_q3", "Third quartile (Q3)"),
+            ),
+        )
+        self._group(grid, 0, 1, "Labels", (("value_decimals", "Decimal places"),))
+        note = QLabel(tr("Numeric labels are independent of lines and markers."))
+        note.setWordWrap(True)
+        grid.addWidget(note, 1, 0, 1, 2)
         grid = self._page("Points")
         self._group(
             grid,
@@ -448,6 +478,7 @@ class BoxSettingsDialog(QDialog):
                 ("main_title", "Main title"),
                 ("xlabel", "X-axis label"),
                 ("show_title", "Panel titles"),
+                ("title_style", "Title style"),
                 ("show_panel_letters", "Panel letters (a)–(d)"),
             ),
         )
@@ -534,15 +565,16 @@ class BoxSettingsDialog(QDialog):
         title: str,
         fields: tuple[tuple[str, str], ...],
     ) -> None:
-        group = QGroupBox(title)
+        group = QGroupBox(tr(title))
         form = QFormLayout(group)
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         form.setVerticalSpacing(9)
-        for key, label in fields:
+        for key, source in fields:
+            label = tr(source)
             editor = self._editor(key, label)
             editor.setObjectName("box_" + key)
-            editor.setAccessibleName(f"{title} · {label}")
+            editor.setAccessibleName(f"{tr(title)} · {label}")
             self.controls[key] = editor
             if isinstance(editor, QCheckBox):
                 form.addRow(editor)
@@ -551,6 +583,12 @@ class BoxSettingsDialog(QDialog):
         grid.addWidget(group, row, column)
 
     def _editor(self, key: str, label: str) -> QWidget:
+        if key == "value_decimals":
+            precision = NoWheelSpinBox()
+            precision.setRange(-1, 6)
+            precision.setSpecialValueText(tr("Automatic"))
+            precision.valueChanged.connect(self._changed)
+            return precision
         if key in FLAGS:
             check = QCheckBox(label)
             check.toggled.connect(self._changed)
@@ -563,14 +601,14 @@ class BoxSettingsDialog(QDialog):
             spin.setSingleStep(step)
             spin.setKeyboardTracking(False)
             if key == "aspect":
-                spin.setSpecialValueText("Automatic")
-                spin.setToolTip("Use 0 for automatic sizing or choose a ratio from 0.3 to 4.")
+                spin.setSpecialValueText(tr("Automatic"))
+                spin.setToolTip(tr("Use 0 for automatic sizing or choose a ratio from 0.3 to 4."))
             spin.valueChanged.connect(self._changed)
             return spin
         if key in CHOICES:
             combo = NoWheelComboBox()
             for code in CHOICES[key]:
-                combo.addItem(_CHOICES.get(code, code), code)
+                combo.addItem(tr(_CHOICES[code]) if code in _CHOICES else code, code)
             combo.currentIndexChanged.connect(self._changed)
             return combo
         if key in COLORS:
@@ -579,7 +617,7 @@ class BoxSettingsDialog(QDialog):
             return color
         edit = QLineEdit()
         edit.setMaxLength(TEXT_LIMIT)
-        edit.setPlaceholderText("None")
+        edit.setPlaceholderText(tr("None"))
         edit.textChanged.connect(self._changed)
         return edit
 
@@ -594,6 +632,8 @@ class BoxSettingsDialog(QDialog):
                 value = style[key]
                 if isinstance(widget, QCheckBox):
                     widget.setChecked(value)
+                elif isinstance(widget, QSpinBox):
+                    widget.setValue(value)
                 elif isinstance(widget, QDoubleSpinBox):
                     widget.setValue(value)
                     self._precision[key] = (widget.value(), value)
@@ -634,7 +674,7 @@ class BoxSettingsDialog(QDialog):
         except ValueError, ArithmeticError:
             with QSignalBlocker(self.ff_units):
                 self.ff_units.setCurrentIndex(0 if self._percent else 1)
-            self._message("Check FF limits and step before changing units.", error=True)
+            self._message(tr("Check FF limits and step before changing units."), error=True)
             return
         self._updating = True
         try:
@@ -651,6 +691,8 @@ class BoxSettingsDialog(QDialog):
         for key, widget in self.controls.items():
             if isinstance(widget, QCheckBox):
                 style[key] = widget.isChecked()
+            elif isinstance(widget, QSpinBox):
+                style[key] = widget.value()
             elif isinstance(widget, QDoubleSpinBox):
                 display, original = self._precision[key]
                 style[key] = original if display == widget.value() else widget.value()
@@ -661,7 +703,7 @@ class BoxSettingsDialog(QDialog):
             elif isinstance(widget, QLineEdit):
                 style[key] = widget.text()
         if 0 < style["aspect"] < 0.3:
-            raise ValueError("Canvas width / height must be automatic or at least 0.3.")
+            raise ValueError(tr("Canvas width / height must be automatic or at least 0.3."))
         axes = {}
         for metric, fields in self.axis_fields.items():
             data: dict[str, Any] = {"minor": self.minors[metric].value()}
@@ -674,12 +716,14 @@ class BoxSettingsDialog(QDialog):
                     data[key] = float(value) if value else None
                 except ValueError as exc:
                     raise ValueError(
-                        f"{_METRIC_NAMES[metric]} requires numeric limits and step."
+                        tr("{metric} requires numeric limits and step.").format(
+                            metric=_METRIC_NAMES[metric]
+                        )
                     ) from exc
             try:
                 axes[metric] = validated_axis(data)
             except ValueError as exc:
-                raise ValueError(f"{_METRIC_NAMES[metric]} — {exc}") from exc
+                raise ValueError(f"{_METRIC_NAMES[metric]} — {tr(str(exc))}") from exc
         style["axes"] = axes
         return normalize_style(style)
 
@@ -703,7 +747,7 @@ class BoxSettingsDialog(QDialog):
             for minor in self.minors.values():
                 minor.setEnabled(values["show_minor_ticks"])
             self._message(
-                "Preview updates as you edit. Save As and Delete change your template library."
+                tr("Preview updates as you edit. Save As and Delete change your template library.")
             )
             if preview:
                 self._preview.start()
@@ -726,9 +770,9 @@ class BoxSettingsDialog(QDialog):
     def _refresh_templates(self, selected: str = "") -> None:
         with QSignalBlocker(self.templates):
             self.templates.clear()
-            self.templates.addItem("Choose a template…", "")
+            self.templates.addItem(tr("Choose a template…"), "")
             for preset in _BUILTINS:
-                self.templates.addItem(preset, preset)
+                self.templates.addItem(tr(preset), preset)
             if self._templates:
                 self.templates.insertSeparator(self.templates.count())
             for name in sorted(self._templates, key=str.casefold):
@@ -752,7 +796,7 @@ class BoxSettingsDialog(QDialog):
         self._settings.sync()
         if self._settings.status() != QSettings.Status.NoError:
             self._message(
-                "Unable to save the template library. Check settings permissions.", error=True
+                tr("Unable to save the template library. Check settings permissions."), error=True
             )
             return
         self._templates = templates
@@ -761,30 +805,34 @@ class BoxSettingsDialog(QDialog):
     def _save(self) -> None:
         if not self._validate(preview=False):
             return
-        name, ok = QInputDialog.getText(self, "Save style template", "Template name")
+        name, ok = QInputDialog.getText(self, tr("Save style template"), tr("Template name"))
         if not ok:
             return
         name = name.strip()
         if not _valid_name(name):
             self._message(
-                "Use 1–64 printable characters and a name other than a built-in style.", error=True
+                tr("Use 1–64 printable characters and a name other than a built-in style."),
+                error=True,
             )
             return
         existing = next((n for n in self._templates if n.casefold() == name.casefold()), None)
         if existing is not None:
             if not self._confirm(
-                "Replace style template", f"Replace “{existing}” with the current settings?"
+                tr("Replace style template"),
+                tr("Replace “{name}” with the current settings?").format(name=existing),
             ):
                 return
             name = existing
         elif len(self._templates) >= 100:
-            self._message("Delete a saved template before adding another.", error=True)
+            self._message(tr("Delete a saved template before adding another."), error=True)
             return
         self._store({**self._templates, name: self.style_values()}, name)
 
     def _delete(self) -> None:
         name = self.templates.currentData()
-        if name in self._templates and self._confirm("Delete style template", f"Delete “{name}”?"):
+        if name in self._templates and self._confirm(
+            tr("Delete style template"), tr("Delete “{name}”?").format(name=name)
+        ):
             self._store({key: style for key, style in self._templates.items() if key != name})
 
     def _confirm(self, title: str, question: str) -> bool:

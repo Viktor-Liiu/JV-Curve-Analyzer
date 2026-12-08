@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from jv_curve_analyzer.i18n import tr
 from jv_curve_analyzer.services.performance_monitor import (
     record_idle_event,
     trace_idle_callback,
@@ -115,7 +116,7 @@ class FolderExplorer(QWidget):
         self._path_probe_signals = _PathProbeSignals(self)
         self._path_probe_signals.completed.connect(self._path_probe_completed)
 
-        self.quick_access_label = QLabel("Quick Access", self)
+        self.quick_access_label = QLabel(tr("Quick Access"), self)
         self.quick_access_label.setObjectName("quick_access_label")
         self.quick_access_model = QuickAccessModel(self.settings_service, self)
         self.quick_access_view = QListView(self)
@@ -750,7 +751,7 @@ class FolderExplorer(QWidget):
             return
         path = _normalized_folder_path(self.file_system_model.filePath(index))
         menu = QMenu(self.tree_view)
-        pin_action = menu.addAction("Pin to Quick Access")
+        pin_action = menu.addAction(tr("Pin to Quick Access"))
         pin_action.setEnabled(not self.quick_access_model.contains_path(path))
         selected = menu.exec(self.tree_view.viewport().mapToGlobal(position))
         if selected is pin_action:
@@ -762,10 +763,10 @@ class FolderExplorer(QWidget):
         if entry is None:
             return
         menu = QMenu(self.quick_access_view)
-        open_action = menu.addAction("Open")
-        show_action = menu.addAction("Show in Folder Tree")
+        open_action = menu.addAction(tr("Open"))
+        show_action = menu.addAction(tr("Show in Folder Tree"))
         menu.addSeparator()
-        remove_action = menu.addAction("Remove")
+        remove_action = menu.addAction(tr("Remove"))
         open_action.setEnabled(True)
         show_action.setEnabled(True)
         remove_action.setEnabled(entry.is_removable)

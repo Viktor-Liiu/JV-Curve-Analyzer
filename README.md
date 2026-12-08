@@ -25,7 +25,7 @@ not represent experimental results.
 
 ## Start in three steps
 
-1. Choose the Windows x64 ZIP from the [latest release](https://github.com/Viktor-Liiu/JV-Curve-Analyzer/releases/latest). The v1.1.0 build includes Box Plot Analyzer.
+1. Choose the Windows x64 ZIP from the [latest release](https://github.com/Viktor-Liiu/JV-Curve-Analyzer/releases/latest). The v1.1.1 build includes Box Plot Analyzer and five interface languages.
 2. Extract the entire archive to its own writable folder on Windows 10 or 11 (x64).
    Keep `JV Curve Analyzer.exe`, `_internal` and `README.txt` together. Double-click the EXE
    in the extracted folder. No administrator privileges are needed.
@@ -33,7 +33,7 @@ not represent experimental results.
    Select one row to inspect a curve or Ctrl/Shift-select rows to overlay them.
 
 The executable is unsigned. You can check the download with
-`Get-FileHash .\JV-Curve-Analyzer-v1.1.0-Windows-x64.zip -Algorithm SHA256` in PowerShell
+`Get-FileHash .\JV-Curve-Analyzer-v1.1.1-Windows-x64.zip -Algorithm SHA256` in PowerShell
 and compare it with the accompanying `.zip.sha256` file. Use the release assets for the
 Windows app. GitHub's source archives are for developers.
 
@@ -110,6 +110,14 @@ or establish hysteresis. The desktop workflow uses the generic J-V quality polic
   rows, in natural path order. Table sorting and selection do not restrict the exported batch.
   The file uses UTF-8 with BOM and preserves numerical precision.
 
+## Interface language
+
+The Windows application starts in English. Choose **Language** → **English**,
+**简体中文**, **繁體中文**, **Русский** or **日本語** and restart the application.
+Your choice stays in the current settings profile. Scientific figure labels,
+CSV headers and copied diagnostic reports remain in English. File names,
+group names and custom titles keep the exact text you entered.
+
 ## Box Plot Analyzer · Windows v1.1
 
 ![Four box plots comparing 80 synthetic measurements in four groups](docs/box-plots.png)
@@ -137,6 +145,19 @@ The example uses synthetic measurements. The steep-slope warnings are intentiona
    for PNG. You can also save four separate figures and either CSV table. The grouped
    measurements CSV includes file paths, pixel areas and review decisions. Transparent
    backgrounds are optional. The PNG limit is 80 megapixels per image.
+
+### Number labels and titles
+
+In **Plot settings → Values**, select any combination of **Maximum**, **Minimum**,
+**Mean**, **Median**, **Q1** and **Q3**. They start off. The controls for lines and
+markers work independently. Automatic precision uses four significant digits.
+You can also choose 0–6 decimal places. Values outside a manual axis range stay
+in the statistics and are hidden in the plot. PNG and SVG exports use the same settings.
+
+**Plot settings → Text → Title style** switches between the default **Short names**
+(Voc, Jsc, FF, PCE) and **Full names**. A custom title in **Axes** takes precedence.
+Clear the custom field to use the selected style. Projects and templates saved
+by v1.1.0 retain their original long titles and visible statistic labels.
 
 ### Reading the statistics
 

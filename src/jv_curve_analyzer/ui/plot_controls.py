@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from jv_curve_analyzer.i18n import tr
 from jv_curve_analyzer.plotting.plot_options import DEFAULT_PLOT_OPTIONS, PlotOptions
 
 _SINGLE_CURVE_OPTION_NAMES = (
@@ -59,7 +60,7 @@ class PlotControls(QWidget):
     ) -> None:
         super().__init__(parent)
         self.setObjectName("plot_controls")
-        self.setAccessibleName("Plot display and export controls")
+        self.setAccessibleName(tr("Plot display and export controls"))
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._restoring = False
         self._overlay_mode = False
@@ -67,27 +68,27 @@ class PlotControls(QWidget):
         self.voc_marker_checkbox = self._checkbox(
             "Voc",
             "show_voc_marker",
-            accessible_name="Show Voc marker",
+            accessible_name=tr("Show Voc marker"),
         )
         self.jsc_marker_checkbox = self._checkbox(
             "Jsc",
             "show_jsc_marker",
-            accessible_name="Show Jsc marker",
+            accessible_name=tr("Show Jsc marker"),
         )
         self.mpp_marker_checkbox = self._checkbox("MPP", "show_mpp_marker")
         self.pmax_area_checkbox = self._checkbox(
             "Pmax",
             "show_pmax_area",
-            accessible_name="Show Pmax area",
+            accessible_name=tr("Show Pmax area"),
         )
         self.ideal_rectangle_checkbox = self._checkbox("Voc × Jsc", "show_ideal_rectangle")
-        self.legend_checkbox = self._checkbox("Legend", "show_legend")
-        self.grid_checkbox = self._checkbox("Grid", "show_grid")
+        self.legend_checkbox = self._checkbox(tr("Legend"), "show_legend")
+        self.grid_checkbox = self._checkbox(tr("Grid"), "show_grid")
 
         self.show_metrics_checkbox = self._checkbox(
-            "Show",
+            tr("Show"),
             "show_metrics_box",
-            accessible_name="Show metrics",
+            accessible_name=tr("Show metrics"),
         )
         # A descriptive alias keeps the attribute parallel with PlotOptions.
         self.metrics_box_checkbox = self.show_metrics_checkbox
@@ -96,7 +97,7 @@ class PlotControls(QWidget):
         self.metric_ff_checkbox = self._checkbox("FF", "show_metric_ff")
         self.metric_pce_checkbox = self._checkbox("PCE", "show_metric_pce")
         self.transparent_background_checkbox = self._checkbox(
-            "Transparent background", "transparent_background"
+            tr("Transparent background"), "transparent_background"
         )
 
         self.option_checkboxes: dict[str, QCheckBox] = {
@@ -118,15 +119,21 @@ class PlotControls(QWidget):
             )
         }
 
-        self.copy_png_button = self._action_button("Copy PNG", "copy_png_button")
-        self.save_png_button = self._action_button("Save PNG", "save_png_button")
-        self.copy_svg_button = self._action_button("Copy SVG", "copy_svg_button")
-        self.save_svg_button = self._action_button("Save SVG", "save_svg_button")
+        self.copy_png_button = self._action_button(tr("Copy PNG"), "copy_png_button")
+        self.save_png_button = self._action_button(tr("Save PNG"), "save_png_button")
+        self.copy_svg_button = self._action_button(tr("Copy SVG"), "copy_svg_button")
+        self.save_svg_button = self._action_button(tr("Save SVG"), "save_svg_button")
         for button in self.export_buttons:
-            quality = "300 DPI" if "PNG" in button.text() else "vector"
+            quality = (
+                "300 DPI"
+                if button in (self.copy_png_button, self.save_png_button)
+                else tr("vector")
+            )
             button.setToolTip(
-                f"{button.text()} at the current plot size ({quality}). "
-                "Resize the preview to change the output. The side table is excluded."
+                tr(
+                    "{action} at the current plot size ({quality}). "
+                    "Resize the preview to change the output. The side table is excluded."
+                ).format(action=button.text(), quality=quality)
             )
         self.copy_png_button.clicked.connect(lambda _checked=False: self.copy_png_requested.emit())
         self.save_png_button.clicked.connect(lambda _checked=False: self.save_png_requested.emit())
@@ -204,8 +211,8 @@ class PlotControls(QWidget):
         )
         export_layout.setColumnStretch(len(self.export_buttons), 1)
 
-        self.tabs.addTab(self.plot_tab, "Plot")
-        self.tabs.addTab(self.export_tab, "Export")
+        self.tabs.addTab(self.plot_tab, tr("Plot"))
+        self.tabs.addTab(self.export_tab, tr("Export"))
         self.limits_tab: QWidget | None = None
 
         main_layout = QVBoxLayout(self)
@@ -254,7 +261,7 @@ class PlotControls(QWidget):
         if existing_index >= 0:
             return existing_index
         self.limits_tab = widget
-        return self.tabs.insertTab(max(1, self.tabs.count() - 1), widget, "Limits")
+        return self.tabs.insertTab(max(1, self.tabs.count() - 1), widget, tr("Limits"))
 
     def set_export_enabled(self, enabled: bool) -> None:
         """Enable or disable all explicit clipboard and file export actions."""
@@ -293,7 +300,7 @@ class PlotControls(QWidget):
         button.setObjectName(object_name)
         button.setAccessibleName(text)
         button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        button.setFixedWidth(92)
+        button.setMinimumWidth(92)
         return button
 
     def _option_row(
@@ -305,7 +312,7 @@ class PlotControls(QWidget):
         row_layout = QHBoxLayout(row_widget)
         row_layout.setContentsMargins(0, 0, 0, 0)
         row_layout.setSpacing(6)
-        label = QLabel(title, row_widget)
+        label = QLabel(tr(title), row_widget)
         label.setObjectName(f"plot_controls_{title.lower()}_label")
         label.setMinimumWidth(48)
         font = label.font()

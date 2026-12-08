@@ -18,6 +18,7 @@ from types import TracebackType
 from PySide6.QtCore import QEventLoop, QSettings, QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 
+from jv_curve_analyzer.i18n import install_language, preferred_language, tr
 from jv_curve_analyzer.services.performance_monitor import (
     configure_idle_diagnostics,
     log_idle_trace_summary,
@@ -136,6 +137,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         if options.gui_smoke:
             return _run_gui_smoke(app)
 
+        settings = (
+            _portable_settings(Path(sys.executable).parent)
+            if getattr(sys, "frozen", False)
+            else None
+        )
+        install_language(app, preferred_language(settings if settings is not None else QSettings()))
+
         if getattr(sys, "frozen", False):
             from jv_curve_analyzer.services.update_feed import UpdateError
             from jv_curve_analyzer.services.update_install import register_running_app
@@ -144,7 +152,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 register_running_app()
             except UpdateError:
                 QMessageBox.information(
-                    None, APPLICATION_NAME, "An update is in progress. Please try again shortly."
+                    None,
+                    APPLICATION_NAME,
+                    tr("An update is in progress. Please try again shortly."),
                 )
                 return 1
 
@@ -174,12 +184,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             from jv_curve_analyzer.ui.main_window import MainWindow
 
             if splash is not None:
-                splash.set_status("Preparing interface…")
-            settings = (
-                _portable_settings(Path(sys.executable).parent)
-                if getattr(sys, "frozen", False)
-                else None
-            )
+                splash.set_status(tr("Preparing interface…"))
             if settings is not None:
                 window = MainWindow(settings=settings, diagnostics=diagnostics_enabled)
             else:
@@ -416,12 +421,17 @@ def _run_gui_smoke(app: QApplication) -> int:
                 if not csv_path.read_bytes().startswith(b"\xef\xbb\xbf"):
                     raise RuntimeError("Packaged CSV export is missing its UTF-8 BOM")
                 validate_settings_round_trip(Path(temporary), measurements)
-                from jv_curve_analyzer.release_smoke import validate_box_workspace
+                from jv_curve_analyzer.release_smoke import (
+                    validate_box_workspace,
+                    validate_languages,
+                )
 
                 validate_box_workspace(window, Path(temporary))
+                validate_languages(app)
                 logging.getLogger(__name__).info(
                     "GUI smoke passed: native startup, resources, 18-file scan, single/overlay, "
-                    "PNG/SVG and CSV exports, settings, box plots and project reload (platform=%s)",
+                    "PNG/SVG and CSV exports, settings, box plots, five languages "
+                    "and project reload (platform=%s)",
                     app.platformName(),
                 )
                 if live_check:
@@ -509,15 +519,16 @@ def _start_idle_trace_timer(
 
 def _show_fatal_error_dialog(message: str) -> None:
     """Show a traceback-free Qt dialog, with a native Windows startup fallback."""
+    message = tr(message)
     app = QApplication.instance()
     if isinstance(app, QApplication):
-        QMessageBox.critical(app.activeWindow(), "J-V Curve Analyzer Error", message)
+        QMessageBox.critical(app.activeWindow(), tr("J-V Curve Analyzer Error"), message)
         return
     if os.name != "nt":
         return
     try:
         user32 = ctypes.WinDLL("user32", use_last_error=True)
-        user32.MessageBoxW(None, message, "J-V Curve Analyzer Error", 0x10)
+        user32.MessageBoxW(None, message, tr("J-V Curve Analyzer Error"), 0x10)
     except Exception:
         logging.getLogger(__name__).exception("Could not display the native startup error dialog")
 

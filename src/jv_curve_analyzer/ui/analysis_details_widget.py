@@ -27,6 +27,8 @@ from jv_curve_analyzer.core.formatting import (
     format_voc,
 )
 from jv_curve_analyzer.core.models import AnalysisRecord, AnalysisStatus
+from jv_curve_analyzer.i18n import tr
+from jv_curve_analyzer.translations.measurements import localized_message
 
 
 class AnalysisDetailsWidget(QWidget):
@@ -58,7 +60,7 @@ class AnalysisDetailsWidget(QWidget):
     def show_empty(self, message: str = "No analysis record selected.") -> None:
         """Clear any record and present a non-error empty state."""
         self._current_record = None
-        self.empty_label.setText(message)
+        self.empty_label.setText(tr(message))
         self.pages.setCurrentWidget(self.empty_page)
 
     def set_record(self, record: AnalysisRecord | None) -> None:
@@ -89,27 +91,29 @@ class AnalysisDetailsWidget(QWidget):
             if record.semantic_scan_direction
             else MISSING_VALUE
         )
-        self.acquisition_order_label.setText(record.scan_order or MISSING_VALUE)
+        self.acquisition_order_label.setText(
+            tr(record.scan_order) if record.scan_order else MISSING_VALUE
+        )
 
         report = record.qc_report
         if report is None:
-            self.qc_status_label.setText("Unavailable")
+            self.qc_status_label.setText(tr("Unavailable"))
             self.qc_score_label.setText(MISSING_VALUE)
         else:
             self.qc_status_label.setText(_enum_label(report.status.value))
             self.qc_score_label.setText(f"{report.score} / 100")
 
         issue_lines = (
-            tuple(f"{issue.code} — {issue.message}" for issue in report.issues)
+            tuple(f"{issue.code} — {localized_message(issue.message)}" for issue in report.issues)
             if report is not None
             else ()
         )
-        self.qc_issues_text.setPlainText("\n".join(issue_lines) or "No QC issues reported.")
+        self.qc_issues_text.setPlainText("\n".join(issue_lines) or tr("No QC issues reported."))
         self.record_messages_text.setPlainText(_record_messages(record))
 
         is_invalid = record.status is AnalysisStatus.INVALID
         self.state_label.setVisible(is_invalid)
-        self.state_label.setText("Analysis unavailable for this file." if is_invalid else "")
+        self.state_label.setText(tr("Analysis unavailable for this file.") if is_invalid else "")
         self.pages.setCurrentWidget(self.record_page)
 
     def _create_empty_page(self) -> QWidget:
@@ -154,7 +158,7 @@ class AnalysisDetailsWidget(QWidget):
 
         self.tabs = QTabWidget(page)
         self.tabs.setObjectName("analysis_details_tabs")
-        self.tabs.setAccessibleName("Analysis detail categories")
+        self.tabs.setAccessibleName(tr("Analysis detail categories"))
         self.tabs.setDocumentMode(True)
         # The parent DetailPanel supplies an outer QScrollArea.  Keeping a real
         # vertical size hint here lets that viewport scroll when the main window
@@ -186,14 +190,14 @@ class AnalysisDetailsWidget(QWidget):
         self.quality_group = self._create_quality_group(self.warnings_tab)
         warnings_layout.addWidget(self.quality_group)
 
-        self.tabs.addTab(self.metrics_tab, "Metrics")
-        self.tabs.addTab(self.measurement_tab, "Measurement")
-        self.tabs.addTab(self.warnings_tab, "Warnings")
+        self.tabs.addTab(self.metrics_tab, tr("Metrics"))
+        self.tabs.addTab(self.measurement_tab, tr("Measurement"))
+        self.tabs.addTab(self.warnings_tab, tr("Warnings"))
         layout.addWidget(self.tabs, 1)
         return page
 
     def _create_metrics_group(self, parent: QWidget) -> QGroupBox:
-        group = QGroupBox("Photovoltaic metrics", parent)
+        group = QGroupBox(tr("Photovoltaic metrics"), parent)
         group.setObjectName("analysis_details_metrics_group")
         layout = QGridLayout(group)
         metric_rows = (
@@ -217,7 +221,7 @@ class AnalysisDetailsWidget(QWidget):
         return group
 
     def _create_context_group(self, parent: QWidget) -> QGroupBox:
-        group = QGroupBox("Measurement", parent)
+        group = QGroupBox(tr("Measurement"), parent)
         group.setObjectName("analysis_details_context_group")
         layout = QFormLayout(group)
         layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
@@ -227,30 +231,30 @@ class AnalysisDetailsWidget(QWidget):
         self.point_count_label = _value_label(group, "analysis_details_point_count")
         self.scan_direction_label = _value_label(group, "analysis_details_scan_direction")
         self.acquisition_order_label = _value_label(group, "analysis_details_scan_order")
-        layout.addRow("Analysis status:", self.analysis_status_label)
-        layout.addRow("Pixel area:", self.area_label)
-        layout.addRow("Processed points:", self.point_count_label)
-        layout.addRow("Semantic scan direction:", self.scan_direction_label)
-        layout.addRow("Acquisition order:", self.acquisition_order_label)
+        layout.addRow(tr("Analysis status:"), self.analysis_status_label)
+        layout.addRow(tr("Pixel area:"), self.area_label)
+        layout.addRow(tr("Processed points:"), self.point_count_label)
+        layout.addRow(tr("Semantic scan direction:"), self.scan_direction_label)
+        layout.addRow(tr("Acquisition order:"), self.acquisition_order_label)
         return group
 
     def _create_quality_group(self, parent: QWidget) -> QGroupBox:
-        group = QGroupBox("Quality control", parent)
+        group = QGroupBox(tr("Quality control"), parent)
         group.setObjectName("analysis_details_quality_group")
         layout = QGridLayout(group)
 
         self.qc_status_label = _value_label(group, "analysis_details_qc_status")
         self.qc_score_label = _value_label(group, "analysis_details_qc_score")
-        layout.addWidget(QLabel("QC status:", group), 0, 0)
+        layout.addWidget(QLabel(tr("QC status:"), group), 0, 0)
         layout.addWidget(self.qc_status_label, 0, 1)
-        layout.addWidget(QLabel("Score:", group), 0, 2)
+        layout.addWidget(QLabel(tr("Score:"), group), 0, 2)
         layout.addWidget(self.qc_score_label, 0, 3)
 
-        layout.addWidget(QLabel("QC issues:", group), 1, 0, 1, 4)
+        layout.addWidget(QLabel(tr("QC issues:"), group), 1, 0, 1, 4)
         self.qc_issues_text = _message_box(group, "analysis_details_qc_issues")
         layout.addWidget(self.qc_issues_text, 2, 0, 1, 4)
 
-        layout.addWidget(QLabel("Analysis warnings and errors:", group), 3, 0, 1, 4)
+        layout.addWidget(QLabel(tr("Analysis warnings and errors:"), group), 3, 0, 1, 4)
         self.record_messages_text = _message_box(group, "analysis_details_record_messages")
         layout.addWidget(self.record_messages_text, 4, 0, 1, 4)
         layout.setColumnStretch(1, 1)
@@ -289,11 +293,15 @@ def _analysis_status_text(status: AnalysisStatus) -> str:
 
 
 def _enum_label(value: str) -> str:
-    return value.replace("_", " ").title()
+    return tr(value.replace("_", " ").title())
 
 
 def _record_messages(record: AnalysisRecord) -> str:
-    lines = tuple(f"Warning — {message}" for message in record.warnings) + tuple(
-        f"Error — {message}" for message in record.errors
+    lines = tuple(
+        tr("Warning — {message}").format(message=localized_message(message))
+        for message in record.warnings
+    ) + tuple(
+        tr("Error — {message}").format(message=localized_message(message))
+        for message in record.errors
     )
-    return "\n".join(lines) or "No analysis warnings or errors."
+    return "\n".join(lines) or tr("No analysis warnings or errors.")

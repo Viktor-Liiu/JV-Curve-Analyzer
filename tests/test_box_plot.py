@@ -1,7 +1,7 @@
 """Compare the rendered distributions, their source links and independent artwork."""
 
 from io import BytesIO
-from itertools import pairwise
+from itertools import combinations, pairwise
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -9,14 +9,16 @@ import pytest
 from matplotlib.backend_bases import MouseButton, MouseEvent
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
+from matplotlib.text import Annotation, Text
 from PIL import Image
 from PySide6.QtCore import QPoint
 from PySide6.QtWidgets import QToolTip
 from pytestqt.qtbot import QtBot
 
 from jv_curve_analyzer.core.box import METRICS, WHISKERS, BoxProject, summarize
+from jv_curve_analyzer.core.box_style import normalize_style
 from jv_curve_analyzer.core.models import AnalysisRecord, AnalysisStatus, MetricResults
-from jv_curve_analyzer.plotting.box_plot import export_box, render_box
+from jv_curve_analyzer.plotting.box_plot import export_box, fit_box_layout, render_box
 from jv_curve_analyzer.ui.box_canvas import BoxCanvas
 
 
@@ -60,7 +62,108 @@ def test_whiskers_match_table_and_real_extrema(project: BoxProject, method: str)
     assert ax.lines[1].get_ydata()[-1] == pytest.approx(stats.high)
     extrema = next(line for line in ax.lines if line.get_gid() == "extrema-voc")
     assert tuple(extrema.get_ydata()) == (0.72, 1.23, 0.74, 0.74)
-    assert {"0.72", "1.23", f"{stats.mean:.4g}"} <= {t.get_text() for t in ax.texts}
+    assert {"Min 0.72", "Max 1.23", f"Mean {stats.mean:.4g}"} <= {
+        " ".join(t.get_text().split()) for t in ax.texts
+    }
+
+
+def test_title_defaults_and_overrides_are_publication_text(
+    project: BoxProject, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("jv_curve_analyzer.i18n._language", "zh_CN")
+    fig = Figure()
+    render_box(fig, project, {})
+    assert [ax.get_title() for ax in fig.axes] == ["Voc", "Jsc", "FF", "PCE"]
+    render_box(
+        fig,
+        project,
+        {"title_style": "full", "axes": {"jsc": {"title": "Batch A"}}},
+    )
+    assert [ax.get_title() for ax in fig.axes] == [
+        "Open-circuit voltage",
+        "Batch A",
+        "Fill factor",
+        "Power conversion efficiency",
+    ]
+    render_box(fig, project, {"show_values": False}, "voc")
+    assert fig.axes[0].get_title() == "Open-circuit voltage"
+    render_box(fig, project, {"show_title": False, "show_panel_letters": True}, "pce")
+    assert fig.axes[0].get_title() == "(d)"
+
+
+@pytest.mark.parametrize(
+    ("key", "caption", "expected"),
+    [
+        ("min", "Min", "0.720"),
+        ("max", "Max", "1.230"),
+        ("mean", "Mean", "0.852"),
+        ("median", "Median", "0.770"),
+        ("q1", "Q1", "0.750"),
+        ("q3", "Q3", "0.790"),
+    ],
+)
+def test_independent_annotations_without_markers(
+    project: BoxProject, key: str, caption: str, expected: str
+) -> None:
+    fig = Figure()
+    settings = {
+        "show_mean": False,
+        "show_minmax": False,
+        "show_median": False,
+        "show_box": False,
+        "show_points": False,
+        "show_outliers": False,
+        "value_decimals": 3,
+        f"label_{key}": True,
+    }
+    render_box(fig, project, settings, "voc")
+    labels = fig.axes[0].texts
+    assert len(labels) == 2
+    assert labels[0].get_text().split() == [caption, expected]
+    assert labels[1].get_text().split() == [caption, "0.740"]
+    assert labels[0].get_gid() == f"label_{key}-voc-1"
+
+
+def test_dense_equal_values_are_spaced_and_reflow_after_resize(project: BoxProject) -> None:
+    style = normalize_style(
+        {
+            "label_min": True,
+            "label_max": True,
+            "label_q1": True,
+            "label_q3": True,
+            "label_median": True,
+            "label_mean": True,
+            "value_decimals": 3,
+        }
+    )
+    fig = Figure(figsize=(8.61, 6.61), dpi=100)
+    canvas = FigureCanvasAgg(fig)
+    panels = render_box(fig, project, style)
+    for w, h in ((8.61, 6.61), (6, 4.3), (16, 10)):
+        fig.set_size_inches(w, h)
+        fit_box_layout(fig, panels, style)
+        canvas.draw()
+        for ax in fig.axes:
+            assert len(ax.texts) == 12
+            bounds = [Text.get_window_extent(t, canvas.get_renderer()) for t in ax.texts]
+            assert all(not a.overlaps(b) for a, b in combinations(bounds, 2))
+            assert all(b.ymin >= ax.bbox.ymin and b.ymax <= ax.bbox.ymax for b in bounds)
+            assert all(b.xmin >= ax.bbox.xmin and b.xmax <= ax.bbox.xmax for b in bounds)
+            assert all(isinstance(t, Annotation) and t.arrow_patch for t in ax.texts)
+    assert all("\n" not in t.get_text() for t in fig.axes[0].texts)
+
+
+def test_annotation_units_limits_and_vector_export(project: BoxProject) -> None:
+    opts = {"label_mean": True, "value_decimals": 2, "ff_percent": False}
+    fig = Figure()
+    render_box(fig, project, opts, "ff")
+    assert fig.axes[0].texts[0].get_text().split() == ["Mean", "0.75"]
+    render_box(fig, project, {**opts, "ff_percent": True}, "ff")
+    assert fig.axes[0].texts[0].get_text().split() == ["Mean", "75.00"]
+    render_box(fig, project, {**opts, "axes": {"ff": {"min": 0, "max": 0.5}}}, "ff")
+    assert not fig.axes[0].texts
+    svg = export_box(project, opts, "ff", "svg", 300, (9, 6))
+    assert b"label_mean-ff-1" in svg and b"0.75" in svg and b"<image" not in svg
 
 
 def test_metric_counts_ff_units_and_stable_jitter(project: BoxProject) -> None:

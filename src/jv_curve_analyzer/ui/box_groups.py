@@ -33,6 +33,8 @@ from PySide6.QtWidgets import (
 from jv_curve_analyzer.core.box import BoxProject
 from jv_curve_analyzer.core.models import AnalysisStatus
 from jv_curve_analyzer.core.natural_sort import natural_sort_key
+from jv_curve_analyzer.i18n import tr
+from jv_curve_analyzer.translations.measurements import localized_message
 
 ROLE = Qt.ItemDataRole.UserRole
 COLORS = ("#337BAB", "#DA8051", "#249A86", "#8562AB", "#BF5868", "#8C9650", "#5985C6")
@@ -47,16 +49,16 @@ def swatch(color: str) -> QIcon:
 class GroupEditor(QDialog):
     def __init__(self, name: str, color: str, parent: QWidget) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Group properties")
+        self.setWindowTitle(tr("Group properties"))
         form = QFormLayout(self)
         self.name_field = QLineEdit(name)
         self.name_field.setMinimumWidth(230)
         self.name_field.selectAll()
-        form.addRow("Group name", self.name_field)
+        form.addRow(tr("Group name"), self.name_field)
         self.color_button = QPushButton()
         self.set_color(color)
         self.color_button.clicked.connect(self.pick)
-        form.addRow("Plot color", self.color_button)
+        form.addRow(tr("Plot color"), self.color_button)
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
@@ -69,7 +71,7 @@ class GroupEditor(QDialog):
         self.color_button.setText(color)
 
     def pick(self) -> None:
-        color = QColorDialog.getColor(QColor(self.color_button.text()), self, "Group color")
+        color = QColorDialog.getColor(QColor(self.color_button.text()), self, tr("Group color"))
         if color.isValid():
             self.set_color(color.name())
 
@@ -94,8 +96,8 @@ class GroupPanel(QWidget):
         self.group_title = QLabel()
         heading.addWidget(self.group_title)
         heading.addStretch()
-        self.new_button = QPushButton("+ New group")
-        self.new_button.setToolTip("Create a group from the selected curves, or an empty group")
+        self.new_button = QPushButton(tr("+ New group"))
+        self.new_button.setToolTip(tr("Create a group from the selected curves, or an empty group"))
         self.new_button.clicked.connect(self.new_group)
         heading.addWidget(self.new_button)
         top.addLayout(heading)
@@ -105,27 +107,31 @@ class GroupPanel(QWidget):
         self.groups.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
         self.groups.setDefaultDropAction(Qt.DropAction.MoveAction)
         self.groups.setToolTip(
-            "Drag to reorder groups. Double-click a group to edit its name and color."
+            tr("Drag to reorder groups. Double-click a group to edit its name and color.")
         )
         self.groups.model().rowsMoved.connect(self._reordered)
         self.groups.itemDoubleClicked.connect(self.edit_group)
         self.groups.currentRowChanged.connect(self._selection)
         top.addWidget(self.groups)
         controls = QHBoxLayout()
-        self.edit_button = QPushButton("Edit")
+        self.edit_button = QPushButton(tr("Edit"))
         self.edit_button.clicked.connect(self.edit_group)
-        self.delete_button = QPushButton("Dissolve")
-        self.delete_button.setToolTip("Return members to the unassigned list")
+        self.delete_button = QPushButton(tr("Dissolve"))
+        self.delete_button.setToolTip(tr("Return members to the unassigned list"))
         self.delete_button.clicked.connect(self.dissolve)
         self.up = QPushButton("↑")
         self.down = QPushButton("↓")
-        self.up.setAccessibleName("Move group up")
-        self.down.setAccessibleName("Move group down")
+        self.up.setAccessibleName(tr("Move group up"))
+        self.down.setAccessibleName(tr("Move group down"))
+        for arrow in (self.up, self.down):
+            arrow.setToolTip(arrow.accessibleName())
+            arrow.setFixedWidth(max(26, arrow.fontMetrics().horizontalAdvance(arrow.text()) + 16))
+            heading.addWidget(arrow)
         self.up.clicked.connect(lambda: self.shift(-1))
         self.down.clicked.connect(lambda: self.shift(1))
-        self.members = QPushButton("Select members")
+        self.members = QPushButton(tr("Select members"))
         self.members.clicked.connect(self.select_members)
-        for button in (self.edit_button, self.delete_button, self.members, self.up, self.down):
+        for button in (self.edit_button, self.delete_button, self.members):
             controls.addWidget(button)
         top.addLayout(controls)
         split.addWidget(groups)
@@ -135,12 +141,14 @@ class GroupPanel(QWidget):
         self.count = QLabel()
         bottom.addWidget(self.count)
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Filter by file, folder, group or status")
+        self.search.setPlaceholderText(tr("Filter by file, folder, group or status"))
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.filter_rows)
         bottom.addWidget(self.search)
         self.files = QTreeWidget()
-        self.files.setHeaderLabels(["Source file", "Group", "Status", "Area (cm²)", "Folder"])
+        self.files.setHeaderLabels(
+            [tr("Source file"), tr("Group"), tr("Status"), tr("Area (cm²)"), tr("Folder")]
+        )
         self.files.setRootIsDecorated(False)
         self.files.setAlternatingRowColors(True)
         self.files.setUniformRowHeights(True)
@@ -151,23 +159,23 @@ class GroupPanel(QWidget):
         self.files.itemDoubleClicked.connect(self._open_row)
         self.files.itemSelectionChanged.connect(self._selection)
         self.files.setToolTip(
-            "Ctrl/Shift to select. Double-click for details. Right-click to move or exclude."
+            tr("Ctrl/Shift to select. Double-click for details. Right-click to move or exclude.")
         )
         self.files.header().setStretchLastSection(False)
         self.files.header().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         for index, width in enumerate((145, 95, 106, 90, 250)):
             self.files.setColumnWidth(index, width)
         bottom.addWidget(self.files)
-        self.assign_button = QPushButton("Assign selection")
+        self.assign_button = QPushButton(tr("Assign selection"))
         self.assign_button.setObjectName("box_assign")
         self.assign_button.clicked.connect(self.assign_selected)
         bottom.addWidget(self.assign_button)
         controls = QHBoxLayout()
-        self.unassign = QPushButton("Unassign")
+        self.unassign = QPushButton(tr("Unassign"))
         self.unassign.clicked.connect(lambda: self.assign(None))
-        self.exclude = QPushButton("Exclude")
+        self.exclude = QPushButton(tr("Exclude"))
         self.exclude.clicked.connect(lambda: self.include(False))
-        self.restore = QPushButton("Review / restore")
+        self.restore = QPushButton(tr("Review / restore"))
         self.restore.clicked.connect(lambda: self.include(True))
         for button in (self.unassign, self.exclude, self.restore):
             controls.addWidget(button)
@@ -217,9 +225,13 @@ class GroupPanel(QWidget):
         selected = self.selected()
         self.assign_button.setEnabled(bool(selected and group))
         self.assign_button.setText(
-            f"Assign {len(selected)} selected to group" if group else "Select or create a group"
+            tr("Assign {count} selected to group").format(count=len(selected))
+            if group
+            else tr("Select or create a group")
         )
-        self.assign_button.setToolTip(f"Move selection to {group}" if group else "")
+        self.assign_button.setToolTip(
+            tr("Move selection to {group}").format(group=group) if group else ""
+        )
         self.unassign.setEnabled(any(self.project.items[p].group for p in selected))
         self.exclude.setEnabled(any(self.project.items[p].included for p in selected))
         self.restore.setEnabled(any(not self.project.items[p].included for p in selected))
@@ -230,14 +242,18 @@ class GroupPanel(QWidget):
         items = self.project.items
         counts = Counter(s.group for s in items.values())
         included = Counter(s.group for s in items.values() if s.included)
-        self.group_title.setText(f"<b>Groups</b>  ·  {len(self.project.groups)}")
+        self.group_title.setText(f"<b>{tr('Groups')}</b>  ·  {len(self.project.groups)}")
         self.groups.blockSignals(True)
         self.groups.clear()
         active = 0
         for index, g in enumerate(self.project.groups):
             text = f"{g.name}    ·    n = {included[g.name]}"
             if counts[g.name] > included[g.name]:
-                text += f"   ({counts[g.name] - included[g.name]} excluded)"
+                text += (
+                    "   ("
+                    + tr("{count} excluded").format(count=counts[g.name] - included[g.name])
+                    + ")"
+                )
             entry = QListWidgetItem(swatch(g.color), text)
             entry.setData(ROLE, g.name)
             self.groups.addItem(entry)
@@ -245,7 +261,11 @@ class GroupPanel(QWidget):
                 active = index
         self.groups.setCurrentRow(active)
         self.groups.blockSignals(False)
-        self.count.setText(f"<b>Curves</b>  ·  {len(items)} files  ·  {counts[None]} unassigned")
+        self.count.setText(
+            tr("<b>Curves</b>  ·  {count} files  ·  {unassigned} unassigned").format(
+                count=len(items), unassigned=counts[None]
+            )
+        )
         self.files.blockSignals(True)
         self.files.setUpdatesEnabled(False)
         self.files.clear()
@@ -260,17 +280,30 @@ class GroupPanel(QWidget):
                 if names[path.name.casefold()] == 1
                 else f"{path.parent.name} / {path.name}"
             )
-            state = r.status.value.title()
+            state = tr(r.status.value.title())
             if not s.included:
-                state = "Excluded · " + state
+                state = tr("Excluded") + " · " + state
             elif s.reviewed:
-                state = "Reviewed · " + state
+                state = tr("Reviewed") + " · " + state
             row = QTreeWidgetItem(
                 [label, s.group or "—", state, f"{r.pixel_area_cm2:g}", str(path.parent)]
             )
             row.setData(0, ROLE, str(path))
             row.setToolTip(0, str(path))
-            row.setToolTip(2, "\n".join(filter(None, (s.notice, *r.errors, *r.warnings))) or state)
+            row.setToolTip(
+                2,
+                "\n".join(
+                    filter(
+                        None,
+                        (
+                            tr(s.notice),
+                            *map(localized_message, r.errors),
+                            *map(localized_message, r.warnings),
+                        ),
+                    )
+                )
+                or state,
+            )
             if s.group:
                 row.setIcon(1, icons[s.group])
             if not s.included:
@@ -310,18 +343,20 @@ class GroupPanel(QWidget):
             return
         menu = QMenu(self)
         if len(paths) == 1:
-            menu.addAction("View J-V curve and details", lambda: self.inspect_path.emit(paths[0]))
-        menu.addAction("New group from selection…", self.new_group)
-        move = menu.addMenu("Move to group")
+            menu.addAction(
+                tr("View J-V curve and details"), lambda: self.inspect_path.emit(paths[0])
+            )
+        menu.addAction(tr("New group from selection…"), self.new_group)
+        move = menu.addMenu(tr("Move to group"))
         for g in self.project.groups:
             action = move.addAction(swatch(g.color), g.name.replace("&", "&&"))
             action.triggered.connect(lambda checked=False, name=g.name: self.assign(name))
-        menu.addAction("Unassign", lambda: self.assign(None))
+        menu.addAction(tr("Unassign"), lambda: self.assign(None))
         menu.addSeparator()
-        menu.addAction("Exclude from statistics", lambda: self.include(False))
-        menu.addAction("Review / restore to statistics", lambda: self.include(True))
+        menu.addAction(tr("Exclude from statistics"), lambda: self.include(False))
+        menu.addAction(tr("Review / restore to statistics"), lambda: self.include(True))
         menu.addSeparator()
-        menu.addAction("Remove from project", self.remove_selected)
+        menu.addAction(tr("Remove from project"), self.remove_selected)
         menu.exec(position)
         menu.deleteLater()
 
@@ -332,16 +367,18 @@ class GroupPanel(QWidget):
     def new_group(self) -> None:
         index = len(self.project.groups) + 1
         existing = {g.name.casefold() for g in self.project.groups}
-        while f"group {index}" in existing:
+        while tr("Group {index}").format(index=index).casefold() in existing:
             index += 1
-        editor = GroupEditor(f"Group {index}", COLORS[(index - 1) % len(COLORS)], self)
+        editor = GroupEditor(
+            tr("Group {index}").format(index=index), COLORS[(index - 1) % len(COLORS)], self
+        )
         while editor.exec():
             name = editor.name_field.text().strip()
             try:
                 self.project.create_group(name, editor.color_button.text())
                 self.project.assign(self.selected(), name)
             except ValueError as exc:
-                QMessageBox.warning(self, "Group properties", str(exc))
+                QMessageBox.warning(self, tr("Group properties"), tr(str(exc)))
                 continue
             self._changed(name)
             self.files.clearSelection()
@@ -358,7 +395,7 @@ class GroupPanel(QWidget):
             try:
                 self.project.edit_group(old, name, editor.color_button.text())
             except ValueError as exc:
-                QMessageBox.warning(self, "Group properties", str(exc))
+                QMessageBox.warning(self, tr("Group properties"), tr(str(exc)))
                 continue
             self._changed(name)
             break
@@ -370,8 +407,8 @@ class GroupPanel(QWidget):
             name is not None
             and QMessageBox.question(
                 self,
-                "Dissolve group",
-                "Return this group's members to Unassigned? Source files are unchanged.",
+                tr("Dissolve group"),
+                tr("Return this group's members to Unassigned? Source files are unchanged."),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
                 QMessageBox.StandardButton.Cancel,
             )
@@ -411,16 +448,21 @@ class GroupPanel(QWidget):
             ]
             if flagged:
                 text = "\n".join(
-                    f"{p.name} — " + (s.notice or ", ".join(s.record.errors))
+                    f"{p.name} — "
+                    + (tr(s.notice) or ", ".join(map(localized_message, s.record.errors)))
                     for p in flagged[:5]
                     for s in (self.project.items[p],)
                 )
                 prompt = QMessageBox(self)
-                prompt.setWindowTitle("Review flagged curves")
+                prompt.setWindowTitle(tr("Review flagged curves"))
                 prompt.setTextFormat(Qt.TextFormat.PlainText)
                 prompt.setText(
-                    f"Include available finite metrics from {len(flagged)} flagged curve(s)? "
-                    "This override will be recorded. Missing values cannot be restored.\n\n" + text
+                    tr(
+                        "Include available finite metrics from {count} flagged curve(s)? "
+                        "This override will be recorded. Missing values cannot be restored."
+                    ).format(count=len(flagged))
+                    + "\n\n"
+                    + text
                 )
                 prompt.setStandardButtons(
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel
@@ -431,7 +473,7 @@ class GroupPanel(QWidget):
         try:
             self.project.set_included(paths, enabled)
         except ValueError as exc:
-            QMessageBox.warning(self, "Review curves", str(exc))
+            QMessageBox.warning(self, tr("Review curves"), tr(str(exc)))
         self._changed()
 
     def remove_selected(self) -> None:

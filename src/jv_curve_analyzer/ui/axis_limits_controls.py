@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from jv_curve_analyzer.i18n import tr
 from jv_curve_analyzer.plotting.plot_limits import (
     DEFAULT_PLOT_LIMITS,
     EffectivePlotLimits,
@@ -46,7 +47,7 @@ class AxisLimitsControls(QWidget):
             raise ValueError("last_manual_limits must contain validated manual bounds")
 
         self.setObjectName("axis_limits_controls")
-        self.setAccessibleName("Plot axis limits")
+        self.setAccessibleName(tr("Plot axis limits"))
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._plot_limits = plot_limits
         self._last_manual_limits = last_manual_limits
@@ -64,21 +65,21 @@ class AxisLimitsControls(QWidget):
             decimals=3,
             step=0.1,
         )
-        self.apply_button = QPushButton("Apply Limits", self)
+        self.apply_button = QPushButton(tr("Apply Limits"), self)
         self.apply_button.setObjectName("apply_axis_limits_button")
-        self.apply_button.setAccessibleName("Apply manual axis limits")
-        self.apply_button.setFixedWidth(96)
-        self.auto_button = QPushButton("Auto Limits", self)
+        self.apply_button.setAccessibleName(tr("Apply manual axis limits"))
+        self.apply_button.setMinimumWidth(96)
+        self.auto_button = QPushButton(tr("Auto Limits"), self)
         self.auto_button.setObjectName("auto_axis_limits_button")
-        self.auto_button.setAccessibleName("Restore automatic axis limits")
-        self.auto_button.setFixedWidth(96)
+        self.auto_button.setAccessibleName(tr("Restore automatic axis limits"))
+        self.auto_button.setMinimumWidth(96)
         self.apply_button.clicked.connect(self._apply_manual_limits)
         self.auto_button.clicked.connect(self._activate_auto_limits)
 
         self.validation_label = QLabel(self)
         self.validation_label.setObjectName("axis_limits_status")
         self.validation_label.setWordWrap(False)
-        self.validation_label.setAccessibleName("Axis limits status")
+        self.validation_label.setAccessibleName(tr("Axis limits status"))
         self.validation_label.setSizePolicy(
             QSizePolicy.Policy.Ignored,
             QSizePolicy.Policy.Fixed,
@@ -88,14 +89,14 @@ class AxisLimitsControls(QWidget):
         layout.setContentsMargins(6, 2, 6, 3)
         layout.setHorizontalSpacing(5)
         layout.setVerticalSpacing(2)
-        layout.addWidget(self._field_label("X min", self.x_min_spin), 0, 0)
+        layout.addWidget(self._field_label(tr("X min"), self.x_min_spin), 0, 0)
         layout.addWidget(self.x_min_spin, 0, 1)
-        layout.addWidget(self._field_label("X max", self.x_max_spin), 0, 2)
+        layout.addWidget(self._field_label(tr("X max"), self.x_max_spin), 0, 2)
         layout.addWidget(self.x_max_spin, 0, 3)
         layout.addWidget(self.apply_button, 0, 4)
-        layout.addWidget(self._field_label("Y min", self.y_min_spin), 1, 0)
+        layout.addWidget(self._field_label(tr("Y min"), self.y_min_spin), 1, 0)
         layout.addWidget(self.y_min_spin, 1, 1)
-        layout.addWidget(self._field_label("Y max", self.y_max_spin), 1, 2)
+        layout.addWidget(self._field_label(tr("Y max"), self.y_max_spin), 1, 2)
         layout.addWidget(self.y_max_spin, 1, 3)
         layout.addWidget(self.auto_button, 1, 4)
         layout.addWidget(self.validation_label, 2, 0, 1, 5)
@@ -161,7 +162,7 @@ class AxisLimitsControls(QWidget):
                 self.y_max_spin.value(),
             )
         except ValueError as error:
-            self._set_status(str(error), error=True)
+            self._set_status(tr(str(error)), error=True)
             return
         self._plot_limits = limits
         self._last_manual_limits = limits
@@ -204,12 +205,15 @@ class AxisLimitsControls(QWidget):
 
     def _update_mode_status(self) -> None:
         if self._plot_limits.auto:
-            self._set_status("Automatic limits are active.", error=False)
+            self._set_status(tr("Automatic limits are active."), error=False)
         else:
-            self._set_status("Manual limits are active.", error=False)
+            self._set_status(tr("Manual limits are active."), error=False)
 
     def _set_status(self, message: str, *, error: bool) -> None:
-        self.validation_label.setText(f"{message}  Units: X in V; Y in mA cm\u207b\u00b2")
+        self.validation_label.setText(
+            tr("{message}  Units: X in V; Y in mA cm⁻²").format(message=message)
+        )
+        self.validation_label.setToolTip(self.validation_label.text())
         self.validation_label.setProperty("validationError", error)
         self.validation_label.setStyleSheet("color: #b42318;" if error else "")
 
@@ -222,8 +226,8 @@ class AxisLimitsControls(QWidget):
     ) -> NoWheelDoubleSpinBox:
         spinbox = NoWheelDoubleSpinBox(self)
         spinbox.setObjectName(accessible_name.lower().replace(" ", "_"))
-        spinbox.setAccessibleName(accessible_name)
-        spinbox.setToolTip(accessible_name)
+        spinbox.setAccessibleName(tr(accessible_name))
+        spinbox.setToolTip(tr(accessible_name))
         spinbox.setDecimals(decimals)
         spinbox.setRange(_BOUND_MINIMUM, _BOUND_MAXIMUM)
         spinbox.setSingleStep(step)

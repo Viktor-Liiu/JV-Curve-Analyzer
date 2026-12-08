@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 
 from jv_curve_analyzer.core.formatting import format_pce
 from jv_curve_analyzer.core.overlay import OverlayPlan, OverlaySummary, build_overlay_summary
+from jv_curve_analyzer.i18n import tr
 from jv_curve_analyzer.models.overlay_metrics_table_model import (
     OverlayMetricColumn,
     OverlayMetricsTableModel,
@@ -67,8 +68,8 @@ class OverlayDetailsWidget(QWidget):
         selected_curves_layout.setContentsMargins(4, 4, 4, 4)
         selected_curves_layout.addWidget(self.metrics_table)
 
-        self.tabs.addTab(self.summary_tab, "Summary")
-        self.tabs.addTab(self.selected_curves_tab, "Selected Curves")
+        self.tabs.addTab(self.summary_tab, tr("Summary"))
+        self.tabs.addTab(self.selected_curves_tab, tr("Selected Curves"))
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -123,28 +124,34 @@ class OverlayDetailsWidget(QWidget):
         for key, pce_value in pce_values.items():
             self.summary_labels[key].setText(format_pce(pce_value))
 
-        self.notice_label.setText(summary.preview_notice)
+        self.notice_label.setText(
+            tr("Previewing {preview} of {selected} selected curves.").format(
+                preview=summary.previewed_count, selected=summary.selected_count
+            )
+            if summary.preview_limited
+            else ""
+        )
         self.notice_label.setVisible(summary.preview_limited)
         self.metrics_model.set_records(plan.selected_records)
 
     def _create_summary_group(self, parent: QWidget) -> QGroupBox:
-        group = QGroupBox("Overlay summary", parent)
+        group = QGroupBox(tr("Overlay summary"), parent)
         group.setObjectName("overlay_summary_group")
         layout = QGridLayout(group)
         layout.setContentsMargins(6, 4, 6, 4)
         layout.setHorizontalSpacing(6)
         layout.setVerticalSpacing(2)
         fields = (
-            ("Selected records", "selected"),
-            ("Valid curves", "valid"),
-            ("Warning curves", "warning"),
-            ("Invalid curves", "invalid"),
-            ("Previewed curves", "previewed"),
-            ("Best PCE", "best_pce"),
-            ("Mean PCE", "mean_pce"),
-            ("Median PCE", "median_pce"),
-            ("Minimum PCE", "minimum_pce"),
-            ("PCE range", "pce_range"),
+            (tr("Selected records"), "selected"),
+            (tr("Valid curves"), "valid"),
+            (tr("Warning curves"), "warning"),
+            (tr("Invalid curves"), "invalid"),
+            (tr("Previewed curves"), "previewed"),
+            (tr("Best PCE"), "best_pce"),
+            (tr("Mean PCE"), "mean_pce"),
+            (tr("Median PCE"), "median_pce"),
+            (tr("Minimum PCE"), "minimum_pce"),
+            (tr("PCE range"), "pce_range"),
         )
         for index, (title, key) in enumerate(fields):
             row = index % 5

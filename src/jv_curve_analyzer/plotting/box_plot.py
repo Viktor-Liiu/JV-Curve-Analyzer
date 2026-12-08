@@ -15,24 +15,39 @@ from matplotlib.axes import Axes
 from matplotlib.colors import to_rgba
 from matplotlib.figure import Figure
 from matplotlib.patches import Patch
+from matplotlib.text import Annotation
 from matplotlib.ticker import AutoMinorLocator, MaxNLocator, MultipleLocator
 
 from jv_curve_analyzer.core.box import METRICS, BoxProject, Stats, summarize
 from jv_curve_analyzer.core.box_style import COLORS, MAX_INTERVALS, normalize_style
 
 MAX_PNG_PIXELS = 80_000_000
-TITLES = {
+TITLES = {"voc": "Voc", "jsc": "Jsc", "ff": "FF", "pce": "PCE"}
+FULL_TITLES = {
     "voc": "Open-circuit voltage",
     "jsc": "Short-circuit current density",
     "ff": "Fill factor",
     "pce": "Power conversion efficiency",
 }
 Y_LABELS = {"voc": "Voc (V)", "jsc": "Jsc (mA cm⁻²)", "ff": "FF (%)", "pce": "PCE (%)"}
-_FONTS = {entry.name for entry in font_manager.fontManager.ttflist}
-_CJK = next(
-    (f for f in ("Microsoft YaHei", "Noto Sans CJK SC", "SimHei", "SimSun") if f in _FONTS),
-    None,
+_LABELS = (
+    ("label_min", "Min", "minimum"),
+    ("label_q1", "Q1", "q1"),
+    ("label_median", "Median", "median"),
+    ("label_mean", "Mean", "mean"),
+    ("label_q3", "Q3", "q3"),
+    ("label_max", "Max", "maximum"),
 )
+_FONTS = {entry.name for entry in font_manager.fontManager.ttflist}
+_CJK = [
+    match
+    for candidates in (
+        ("Microsoft YaHei", "Noto Sans CJK SC", "SimHei", "SimSun"),
+        ("Microsoft JhengHei", "Noto Sans CJK TC", "MingLiU"),
+        ("Yu Gothic", "Noto Sans CJK JP", "Meiryo", "MS Gothic"),
+    )
+    if (match := next((f for f in candidates if f in _FONTS), None))
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,7 +204,7 @@ def _limits(ax: Axes, panel: Panel, style: dict[str, Any]) -> None:
     low = min((min(s.low, s.minimum) for s in stats), default=0.0)
     high = max((max(s.high, s.maximum) for s in stats), default=1.0)
     span = high - low or max(0.1, abs(low) * 0.35)
-    padding = span * (0.20 if style["show_values"] else 0.11)
+    padding = span * (0.20 if any(style[key] for key, _, _ in _LABELS) else 0.11)
     lo = low - padding if cfg["min"] is None else cfg["min"]
     hi = high + padding if cfg["max"] is None else cfg["max"]
     # A one-sided manual limit may lie outside all current data after filtering.
@@ -217,28 +232,34 @@ def _limits(ax: Axes, panel: Panel, style: dict[str, Any]) -> None:
 
 
 def _value_labels(ax: Axes, panel: Panel, style: dict[str, Any], font: dict[str, Any]) -> None:
+    decimals = style["value_decimals"]
+    low, high = ax.get_ylim()
     for group in panel.groups:
         s = group.stats
         if s is None:
             continue
-        labels: list[tuple[float, int, int, str, str]] = []
-        if style["show_minmax"]:
-            labels.append((s.maximum, 0, 4, "center", "bottom"))
-            if s.maximum != s.minimum:
-                labels.append((s.minimum, 0, -4, "center", "top"))
-        if style["show_mean"]:
-            labels.append((s.mean, 6, 0, "left", "center"))
-        if style["show_median"] and (s.median != s.mean or not style["show_mean"]):
-            labels.append((s.median, -6, 0, "right", "center"))
-        for value, dx, dy, ha, va in labels:
+        for key, name, field in _LABELS:
+            value = getattr(s, field)
+            if not style[key] or not low <= value <= high:
+                continue
+            number = f"{value:.4g}" if decimals == -1 else f"{value:.{decimals}f}"
             ax.annotate(
-                f"{value:.4g}",
-                (group.position, value),
-                xytext=(dx, dy),
+                f"{name} {number}",
+                (group.position + 0.06, value),
+                xytext=(0, 0),
                 textcoords="offset points",
-                ha=ha,
-                va=va,
-                fontsize=max(5.0, style["tick_size"] - 1),
+                ha="left",
+                va="center",
+                gid=f"{key}-{panel.metric}-{group.position}",
+                arrowprops=dict(
+                    arrowstyle="-",
+                    lw=0.5,
+                    color=style["text_color"],
+                    alpha=0.65,
+                    shrinkA=0.6,
+                    shrinkB=0,
+                    relpos=(0, 0.5),
+                ),
                 bbox=(
                     None
                     if style["transparent"]
@@ -251,9 +272,71 @@ def _value_labels(ax: Axes, panel: Panel, style: dict[str, Any], font: dict[str,
             )
 
 
+def _spaced_positions(targets: list[float], height: float, gap: float) -> list[float]:
+    """Least-squares spacing of sorted labels, keeping every one inside the axes."""
+    # Subtracting the gap turns the constraints into a monotone regression.
+    # Pool adjacent violations so ties move symmetrically around the data.
+    blocks: list[tuple[float, int]] = []
+    for i, target in enumerate(targets):
+        center, count = target - i * gap, 1
+        while blocks and blocks[-1][0] > center:
+            prior, n = blocks.pop()
+            center = (prior * n + center * count) / (n + count)
+            count += n
+        blocks.append((center, count))
+    ceiling = height - gap * (len(targets) - 0.5)
+    fitted: list[float] = []
+    for center, count in blocks:
+        base = max(gap / 2, min(ceiling, center))
+        for _ in range(count):
+            fitted.append(base + len(fitted) * gap)
+    return fitted
+
+
+def _fit_values(ax: Axes, tick_size: float, scale: float) -> None:
+    """Separate labels in physical points so resizes and high-DPI exports agree."""
+    columns: dict[int, list[Annotation]] = {}
+    for item in ax.texts:
+        if isinstance(item, Annotation):
+            columns.setdefault(round(item.xy[0]), []).append(item)
+    if not columns:
+        return
+    points_per_pixel = 72 / ax.figure.dpi
+    height = ax.bbox.height * points_per_pixel
+    cell = ax.bbox.width * points_per_pixel / (ax.get_xlim()[1] - ax.get_xlim()[0])
+    low, high = ax.get_ylim()
+
+    def ems(text: str) -> float:
+        return sum(0.35 if c in " .," else 0.65 for c in text)
+
+    captions = [label.get_text().split() for labels in columns.values() for label in labels]
+    width = max(ems(" ".join(words)) for words in captions)
+    count = max(map(len, columns.values()))
+    # A narrow column can fit a larger, readable caption with the statistic
+    # directly above the number. Recompute on resize in either direction.
+    split = 0.62 * cell / width < 0.68 * tick_size
+    if split:
+        width = max(ems(word) for words in captions for word in words)
+    lines = 2.8 if split else 1.65
+    size = min(
+        tick_size - scale, (0.51 if split else 0.62) * cell / width, height / (lines * count)
+    )
+    gap = lines * size
+    dx = min(0.25 * cell, max(0.14 * cell, 0.74 * cell - width * size))
+    for labels in columns.values():
+        labels.sort(key=lambda label: label.xy[1])
+        offsets = [(label.xy[1] - low) * height / (high - low) for label in labels]
+        fitted = _spaced_positions(offsets, height, gap)
+        for label, target, pos in zip(labels, offsets, fitted, strict=True):
+            label.set_text(("\n" if split else " ").join(label.get_text().split()))
+            label.set_fontsize(size)
+            label.set_position((dx, pos - target))
+
+
 def _format_panel(ax: Axes, panel: Panel, style: dict[str, Any], font: dict[str, Any]) -> None:
     cfg = style["axes"][panel.metric]
-    title = (cfg["title"] or TITLES[panel.metric]) if style["show_title"] else ""
+    titles = FULL_TITLES if style["title_style"] == "full" else TITLES
+    title = (cfg["title"] or titles[panel.metric]) if style["show_title"] else ""
     if style["show_panel_letters"]:
         letter = chr(ord("a") + METRICS.index(panel.metric))
         title = f"({letter})  {title}".rstrip()
@@ -278,7 +361,8 @@ def _format_panel(ax: Axes, panel: Panel, style: dict[str, Any], font: dict[str,
         ha="right" if style["rotation"] > 0 else "left" if style["rotation"] < 0 else "center",
         **font,
     )
-    ax.set_xlim(0.5, max(1, len(panel.groups)) + 0.5)
+    annotated = any(style[key] for key, _, _ in _LABELS)
+    ax.set_xlim(0.5, max(1, len(panel.groups)) + (0.91 if annotated else 0.5))
     _limits(ax, panel, style)
     ax.tick_params(
         axis="both",
@@ -310,7 +394,7 @@ def _format_panel(ax: Axes, panel: Panel, style: dict[str, Any], font: dict[str,
             linewidth=style["grid_width"],
             linestyle=style["grid_style"],
         )
-    if style["show_values"]:
+    if annotated:
         _value_labels(ax, panel, style, font)
 
 
@@ -331,9 +415,7 @@ def render_box(
     figure.set_layout_engine("none")
     backdrop = "none" if style["transparent"] else style["background_color"]
     figure.set_facecolor(backdrop)
-    families = [style["font_family"], "DejaVu Sans"]
-    if _CJK:
-        families.append(_CJK)
+    families = list(dict.fromkeys((style["font_family"], "DejaVu Sans", *_CJK)))
     font = dict(
         fontfamily=families,
         color=style["text_color"],
@@ -391,7 +473,8 @@ def fit_box_layout(figure: Figure, panels: dict[Axes, Panel], style: dict[str, A
     group_size = tick_size
     if style["show_labels"] and groups:
         unit_width = longest * math.cos(rotation) + 1.3 * math.sin(rotation)
-        group_size = max(tick_size * 0.50, min(tick_size, panel_width / len(groups) / unit_width))
+        x0, x1 = next(iter(panels)).get_xlim()
+        group_size = max(tick_size * 0.50, min(tick_size, panel_width / (x1 - x0) / unit_width))
     for ax in panels:
         ax.title.set_fontsize(title_size)
         ax.xaxis.label.set_fontsize(label_size)
@@ -400,9 +483,8 @@ def fit_box_layout(figure: Figure, panels: dict[Axes, Panel], style: dict[str, A
         ax.tick_params(axis="x", labelsize=group_size, pad=3 * scale)
         ax.tick_params(axis="y", labelsize=tick_size, pad=3 * scale)
         for value in ax.texts:
-            value.set_fontsize(
-                max(4, min(tick_size - scale, panel_width / max(1, len(groups)) / 8))
-            )
+            if not isinstance(value, Annotation):
+                value.set_fontsize(tick_size)
     for heading in figure.texts:
         heading.set_fontsize(legend_size + 2 * scale)
     # Reserve real vertical space for the independent legend and axis names.
@@ -458,6 +540,8 @@ def fit_box_layout(figure: Figure, panels: dict[Axes, Panel], style: dict[str, A
         wspace=style["wspace"],
         hspace=spacing,
     )
+    for ax in panels:
+        _fit_values(ax, tick_size, scale)
 
 
 def export_box(

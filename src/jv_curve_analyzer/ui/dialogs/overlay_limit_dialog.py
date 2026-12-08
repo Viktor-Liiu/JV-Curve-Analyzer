@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QMessageBox, QWidget
 
+from jv_curve_analyzer.i18n import tr
+
 
 def confirm_top_100_preview(
     parent: QWidget,
@@ -15,17 +17,23 @@ def confirm_top_100_preview(
     dialog = QMessageBox(parent)
     dialog.setObjectName("overlay_limit_dialog")
     dialog.setIcon(QMessageBox.Icon.Warning)
-    dialog.setWindowTitle("Large Overlay Selection")
-    dialog.setText(f"{plottable_count} plottable curves are selected.")
+    dialog.setWindowTitle(tr("Large Overlay Selection"))
+    dialog.setText(
+        tr("{plottable_count} plottable curves are selected.").format(
+            plottable_count=plottable_count
+        )
+    )
     dialog.setInformativeText(
-        "Plotting more than 100 curves may reduce responsiveness. "
-        f"The table selection of all {selected_count} records will be preserved."
+        tr(
+            "Plotting more than 100 curves may reduce responsiveness. "
+            "The table selection of all {selected_count} records will be preserved."
+        ).format(selected_count=selected_count)
     )
     preview_button = dialog.addButton(
-        "Plot highest-PCE 100",
+        tr("Plot highest-PCE 100"),
         QMessageBox.ButtonRole.AcceptRole,
     )
-    dialog.addButton("Cancel preview update", QMessageBox.ButtonRole.RejectRole)
+    dialog.addButton(tr("Cancel preview update"), QMessageBox.ButtonRole.RejectRole)
     dialog.setDefaultButton(preview_button)
     dialog.exec()
     return dialog.clickedButton() is preview_button

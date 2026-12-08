@@ -21,11 +21,19 @@ from PySide6.QtCore import (
     QTimer,
     Signal,
 )
-from PySide6.QtGui import QAction, QCloseEvent, QKeySequence, QResizeEvent, QShowEvent
+from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QMessageBox, QSplitter
 
 from jv_curve_analyzer.core.models import AnalysisRecord
 from jv_curve_analyzer.core.overlay import build_overlay_plan
+from jv_curve_analyzer.i18n import (
+    LANGUAGE_KEY,
+    LANGUAGES,
+    current_language,
+    preferred_language,
+    tr,
+    translate_for,
+)
 from jv_curve_analyzer.plotting.plot_limits import PlotLimits
 from jv_curve_analyzer.plotting.plot_options import PlotOptions
 from jv_curve_analyzer.services.analysis_service import (
@@ -256,7 +264,7 @@ class MainWindow(QMainWindow):
         self._connect_signals()
         self._restore_settings()
         self._restoring_settings = False
-        self.statusBar().showMessage("Select a folder containing J-V CSV files")
+        self.statusBar().showMessage(tr("Select a folder containing J-V CSV files"))
 
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802
         """Begin remembered-folder restoration only after the window is visible."""
@@ -329,31 +337,31 @@ class MainWindow(QMainWindow):
             self._schedule_scan(delay_ms=0)
 
     def _build_menus(self) -> None:
-        file_menu = self.menuBar().addMenu("&File")
+        file_menu = self.menuBar().addMenu(tr("&File"))
         self.toolbar.export_csv_action.setShortcut(QKeySequence.StandardKey.SaveAs)
         file_menu.addAction(self.toolbar.export_csv_action)
         file_menu.addAction(self.toolbar.export_plot_action)
         file_menu.addSeparator()
-        exit_action = QAction("E&xit", self)
+        exit_action = QAction(tr("E&xit"), self)
         exit_action.setShortcut(QKeySequence.StandardKey.Quit)
         exit_action.triggered.connect(self.close)
         file_menu.addAction(exit_action)
 
-        view_menu = self.menuBar().addMenu("&View")
+        view_menu = self.menuBar().addMenu(tr("&View"))
         self.toolbar.refresh_action.setShortcut(QKeySequence.StandardKey.Refresh)
         view_menu.addAction(self.toolbar.refresh_action)
         view_menu.addAction(self.toolbar.include_subfolders_action)
 
-        selection_menu = self.menuBar().addMenu("&Selection")
-        self.select_all_action = QAction("Select &All", self)
+        selection_menu = self.menuBar().addMenu(tr("&Selection"))
+        self.select_all_action = QAction(tr("Select &All"), self)
         self.select_all_action.setShortcut(QKeySequence.StandardKey.SelectAll)
         self.select_all_action.triggered.connect(self.results_panel.select_all)
-        self.clear_selection_action = QAction("&Clear Selection", self)
+        self.clear_selection_action = QAction(tr("&Clear Selection"), self)
         self.clear_selection_action.setShortcut(QKeySequence(Qt.Key.Key_Escape))
         self.clear_selection_action.triggered.connect(self.results_panel.clear_selection)
         selection_menu.addAction(self.select_all_action)
         selection_menu.addAction(self.clear_selection_action)
-        self.box_action = QAction("Box Plot Analyzer", self)
+        self.box_action = QAction(tr("Box Plot Analyzer"), self)
         self.box_action.setObjectName("box_plot_action")
         self.box_action.setShortcut(QKeySequence("Ctrl+B"))
         self.box_action.triggered.connect(self.open_box_analyzer)
@@ -361,7 +369,7 @@ class MainWindow(QMainWindow):
         self.toolbar.addAction(self.box_action)
         selection_menu.addSeparator()
         selection_menu.addAction(self.box_action)
-        group_action = QAction("New box plot group from selection…", self)
+        group_action = QAction(tr("New box plot group from selection…"), self)
         group_action.triggered.connect(self._group_selection)
         selection_menu.addAction(group_action)
         table = self.results_panel.table
@@ -377,7 +385,17 @@ class MainWindow(QMainWindow):
 
         table.customContextMenuRequested.connect(table_menu)
 
-        help_menu = self.menuBar().addMenu("&Help")
+        self.language_menu = self.menuBar().addMenu(tr("&Language"))
+        language_group = QActionGroup(self.language_menu)
+        for code, name in LANGUAGES.items():
+            action = self.language_menu.addAction(name)
+            language_group.addAction(action)
+            action.setData(code)
+            action.setCheckable(True)
+            action.setChecked(code == preferred_language(self.settings_service.settings))
+        language_group.triggered.connect(self._save_language)
+
+        help_menu = self.menuBar().addMenu(tr("&Help"))
         self.updates = UpdateController(
             self,
             help_menu,
@@ -386,13 +404,40 @@ class MainWindow(QMainWindow):
             or self._active_plot_export is not None
             or self.box_window is not None,
         )
-        self.about_action = QAction("&About J-V Curve Analyzer", self)
+        self.about_action = QAction(tr("&About J-V Curve Analyzer"), self)
         self.about_action.triggered.connect(self._show_about)
         help_menu.addAction(self.about_action)
 
         self.toolbar.refresh_action.setEnabled(False)
         self._refresh_csv_export_enabled()
         self._set_plot_export_enabled(False)
+
+    def _save_language(self, action: QAction) -> None:
+        settings = self.settings_service.settings
+        code = str(action.data())
+        previous = preferred_language(settings)
+        if previous == code:
+            return
+        settings.setValue(LANGUAGE_KEY, code)
+        settings.sync()
+        if settings.status() != QSettings.Status.NoError:
+            settings.setValue(LANGUAGE_KEY, previous)
+            for item in self.language_menu.actions():
+                item.setChecked(item.data() == previous)
+            QMessageBox.warning(
+                self,
+                tr("&Language").replace("&", ""),
+                tr("Could not save the language setting. Check write permissions."),
+            )
+            return
+        if code == current_language():
+            self.statusBar().clearMessage()
+            return
+        QMessageBox.information(
+            self,
+            LANGUAGES[code],
+            translate_for(code, "Restart the application to apply the language change."),
+        )
 
     def open_box_analyzer(self) -> None:
         from jv_curve_analyzer.ui.box_window import BoxWindow
@@ -416,7 +461,7 @@ class MainWindow(QMainWindow):
     def _group_selection(self) -> None:
         selected = self.results_panel.selected_records()
         if not self._dataset_is_fresh or not selected:
-            self.statusBar().showMessage("Select analyzed curves first.", 4000)
+            self.statusBar().showMessage(tr("Select analyzed curves first."), 4000)
             return
         existing = self.box_window is not None
         self.open_box_analyzer()
@@ -516,7 +561,7 @@ class MainWindow(QMainWindow):
             "filesystem_path_validation_start",
             path_kind=_path_kind(path_text),
         )
-        self.statusBar().showMessage("Checking folder availability…")
+        self.statusBar().showMessage(tr("Checking folder availability…"))
 
     def _path_validation_finished(self, path_text: str, available: bool) -> None:
         if self._closing_after_workers:
@@ -528,7 +573,7 @@ class MainWindow(QMainWindow):
         )
         if not available:
             self.statusBar().showMessage(
-                "Folder is unavailable; the saved Quick Access entry was retained"
+                tr("Folder is unavailable; the saved Quick Access entry was retained")
             )
 
     def _schedule_scan(self, *, delay_ms: int) -> None:
@@ -543,7 +588,9 @@ class MainWindow(QMainWindow):
                 worker.cancel()
         self.scan_debounce_timer.stop()
         self.scan_debounce_timer.start(max(0, delay_ms))
-        self.statusBar().showMessage(f"Preparing scan: {self._selected_folder}")
+        self.statusBar().showMessage(
+            tr("Preparing scan: {folder}").format(folder=self._selected_folder)
+        )
 
     @trace_idle_callback("scan_debounce_timer")
     def _start_pending_scan(self) -> None:
@@ -557,7 +604,7 @@ class MainWindow(QMainWindow):
             return
         if len(self._scan_threads) >= MAX_CONCURRENT_SCAN_THREADS:
             self.statusBar().showMessage(
-                "Waiting for an older scan to stop before starting the newest request"
+                tr("Waiting for an older scan to stop before starting the newest request")
             )
             return
         selected_paths = self.results_panel.selected_paths()
@@ -583,21 +630,23 @@ class MainWindow(QMainWindow):
         self._scan_threads[request_id] = scan_thread
         record_idle_event("worker_start", request_id=request_id)
         record_idle_event("thread_created", thread_role="folder_scan")
-        self.statusBar().showMessage(f"Scanning: {folder}")
+        self.statusBar().showMessage(tr("Scanning: {folder}").format(folder=folder))
         logger.info("Scan %s started: %s", request_id, folder)
         scan_thread.start()
 
     def _scan_progress(self, request_id: int, current: int, total: int) -> None:
         if request_id != self._scan_generation:
             return
-        self.statusBar().showMessage(f"Scanning {current} of {total} files…")
+        self.statusBar().showMessage(
+            tr("Scanning {current} of {total} files…").format(current=current, total=total)
+        )
 
     def _scan_finished(self, request_id: int, records_object: object) -> None:
         if request_id != self._scan_generation:
             logger.info("Discarded stale scan result %s", request_id)
             return
         if not isinstance(records_object, Sequence):
-            self._scan_failed(request_id, "Folder analysis returned invalid data", "")
+            self._scan_failed(request_id, tr("Folder analysis returned invalid data"), "")
             return
         with measure_performance(
             "folder_scan_result_apply",
@@ -618,8 +667,15 @@ class MainWindow(QMainWindow):
             # restoration emits one stabilized preview request which re-enables export.
             self._set_plot_export_enabled(False)
             self.statusBar().showMessage(
-                f"Processed: {summary.processed} | Valid: {summary.valid} | "
-                f"Warnings: {summary.warnings} | Invalid: {summary.invalid}"
+                tr(
+                    "Processed: {processed} | Valid: {valid} | "
+                    "Warnings: {warnings} | Invalid: {invalid}"
+                ).format(
+                    processed=summary.processed,
+                    valid=summary.valid,
+                    warnings=summary.warnings,
+                    invalid=summary.invalid,
+                )
             )
             logger.info(
                 "Scan %s finished: processed=%s valid=%s warnings=%s invalid=%s",
@@ -649,11 +705,11 @@ class MainWindow(QMainWindow):
         self._invalidate_pending_selection_preview(reset_last_selection=True)
         self.results_panel.set_records(())
         self._invalidate_pending_selection_preview(reset_last_selection=True)
-        self.detail_panel.show_empty("Folder analysis failed. Resolve the error and refresh.")
+        self.detail_panel.show_empty(tr("Folder analysis failed. Resolve the error and refresh."))
         self._refresh_csv_export_enabled()
         self._set_plot_export_enabled(False)
         self.statusBar().showMessage(message)
-        QMessageBox.critical(self, "Folder Analysis Error", message)
+        QMessageBox.critical(self, tr("Folder Analysis Error"), message)
 
     def _scan_completed(self, request_id: int) -> None:
         self._scan_workers.pop(request_id, None)
@@ -770,8 +826,9 @@ class MainWindow(QMainWindow):
                 )
                 if not accepted:
                     self.statusBar().showMessage(
-                        "Overlay preview unchanged; "
-                        f"{len(plan.plottable_records)} plottable curves remain selected"
+                        tr(
+                            "Overlay preview unchanged; {count} plottable curves remain selected"
+                        ).format(count=len(plan.plottable_records))
                     )
                     self._last_preview_selection_paths = selected_paths
                     self._clear_pending_selection_preview()
@@ -823,17 +880,17 @@ class MainWindow(QMainWindow):
         if self._closing_after_workers:
             return
         if self._active_csv_export is not None:
-            self.statusBar().showMessage("A CSV export is already in progress")
+            self.statusBar().showMessage(tr("A CSV export is already in progress"))
             return
         folder = self._selected_folder
         records = self.records
         if not self._dataset_is_fresh:
             self.statusBar().showMessage(
-                "Wait for the current folder analysis before exporting CSV"
+                tr("Wait for the current folder analysis before exporting CSV")
             )
             return
         if folder is None or not records:
-            self.statusBar().showMessage("Select and analyze a folder before exporting CSV")
+            self.statusBar().showMessage(tr("Select and analyze a folder before exporting CSV"))
             return
         target = choose_csv_export_target(self, folder / DEFAULT_CSV_FILENAME)
         if target is None or self._closing_after_workers or self._active_csv_export is not None:
@@ -846,7 +903,7 @@ class MainWindow(QMainWindow):
         )
         self._active_csv_export = job
         self._refresh_csv_export_enabled()
-        self.statusBar().showMessage("Exporting CSV…")
+        self.statusBar().showMessage(tr("Exporting CSV…"))
         self._start_csv_export_worker(job, overwrite=False)
 
     def _start_csv_export_worker(self, job: _CsvExportJob, *, overwrite: bool) -> None:
@@ -883,7 +940,9 @@ class MainWindow(QMainWindow):
             except Exception as error:  # worker boundary: keep failures out of the GUI loop
                 logger.exception("Unexpected CSV export failure: %s", job.target)
                 try:
-                    emitter.failed.emit(job.request_id, f"CSV export failed: {error}")
+                    emitter.failed.emit(
+                        job.request_id, tr("CSV export failed: {error}").format(error=error)
+                    )
                 except RuntimeError:
                     return
             else:
@@ -918,11 +977,11 @@ class MainWindow(QMainWindow):
             return
         if not confirmed:
             self._finish_csv_export_job(request_id)
-            self.statusBar().showMessage("CSV export cancelled; existing file was not changed")
+            self.statusBar().showMessage(tr("CSV export cancelled; existing file was not changed"))
             return
         confirmed_job = replace(job, expected_target=snapshot_object)
         self._active_csv_export = confirmed_job
-        self.statusBar().showMessage("Replacing existing CSV export…")
+        self.statusBar().showMessage(tr("Replacing existing CSV export…"))
         self._start_csv_export_worker(confirmed_job, overwrite=True)
 
     def _csv_export_completed(self, request_id: int, exported_object: object) -> None:
@@ -931,7 +990,11 @@ class MainWindow(QMainWindow):
             return
         exported = exported_object if isinstance(exported_object, Path) else job.target
         self._finish_csv_export_job(request_id)
-        self.statusBar().showMessage(f"Exported {len(job.records)} records to {exported}")
+        self.statusBar().showMessage(
+            tr("Exported {count} records to {exported}").format(
+                count=len(job.records), exported=exported
+            )
+        )
         logger.info("Exported %s analysis records to %s", len(job.records), exported)
 
     def _csv_export_failed(self, request_id: int, message: str) -> None:
@@ -939,7 +1002,7 @@ class MainWindow(QMainWindow):
         if job is None:
             return
         self._finish_csv_export_job(request_id)
-        QMessageBox.critical(self, "CSV Export Error", message)
+        QMessageBox.critical(self, tr("CSV Export Error"), message)
 
     def _current_csv_export_job(self, request_id: int) -> _CsvExportJob | None:
         job = self._active_csv_export
@@ -996,17 +1059,19 @@ class MainWindow(QMainWindow):
             copy_plot_to_clipboard(request, image_format, png=png)
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
             logger.exception("Plot clipboard export failed: %s", image_format.value)
-            QMessageBox.critical(self, "Plot Copy Error", str(error))
+            QMessageBox.critical(self, tr("Plot Copy Error"), str(error))
             return
         format_name = image_format.value.upper()
-        self.statusBar().showMessage(f"Copied current plot as {format_name}")
+        self.statusBar().showMessage(
+            tr("Copied current plot as {format_name}").format(format_name=format_name)
+        )
         logger.info("Copied current plot as %s", format_name)
 
     def _save_plot(self, image_format: PlotExportFormat | None) -> None:
         if self._closing_after_workers:
             return
         if self._active_plot_export is not None:
-            self.statusBar().showMessage("A plot export is already in progress")
+            self.statusBar().showMessage(tr("A plot export is already in progress"))
             return
         request = self._current_plot_export_request()
         if request is None:
@@ -1024,7 +1089,7 @@ class MainWindow(QMainWindow):
                 self,
                 export_folder / suggested_name,
                 default_format=image_format,
-                title=f"Save {format_name} Plot",
+                title=tr("Save {format_name} Plot").format(format_name=format_name),
                 fixed_format=True,
             )
         if prepared is None or self._closing_after_workers or self._active_plot_export is not None:
@@ -1039,14 +1104,14 @@ class MainWindow(QMainWindow):
             payload = render_plot_bytes(request, prepared.image_format)
         except (OSError, RuntimeError, ValueError) as error:
             logger.exception("Plot rendering failed: %s", prepared.target)
-            QMessageBox.critical(self, "Plot Export Error", str(error))
+            QMessageBox.critical(self, tr("Plot Export Error"), str(error))
             return
 
         self._plot_export_generation += 1
         job = _PlotExportJob(self._plot_export_generation, prepared, payload)
         self._active_plot_export = job
         self._set_plot_export_enabled(False)
-        self.statusBar().showMessage("Saving plot…")
+        self.statusBar().showMessage(tr("Saving plot…"))
         self._start_plot_export_worker(job, overwrite=False)
 
     def _start_png_export(
@@ -1057,7 +1122,9 @@ class MainWindow(QMainWindow):
             raster = capture_png_raster(request)
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
             logger.exception("PNG rendering failed")
-            QMessageBox.critical(self, "Plot Export Error", str(error) or "Cannot render PNG")
+            QMessageBox.critical(
+                self, tr("Plot Export Error"), str(error) or tr("Cannot render PNG")
+            )
             return
         self._plot_export_generation += 1
         job = _PlotExportJob(
@@ -1067,7 +1134,7 @@ class MainWindow(QMainWindow):
         )
         self._active_plot_export = job
         self._set_plot_export_enabled(False)
-        self.statusBar().showMessage("Copying PNG…" if prepared is None else "Saving PNG…")
+        self.statusBar().showMessage(tr("Copying PNG…") if prepared is None else tr("Saving PNG…"))
         emitter = self._plot_export_signals
 
         def compress() -> None:
@@ -1076,7 +1143,9 @@ class MainWindow(QMainWindow):
             except Exception as error:
                 logger.exception("PNG encoding failed")
                 try:
-                    emitter.failed.emit(job.request_id, f"PNG encoding failed: {error}")
+                    emitter.failed.emit(
+                        job.request_id, tr("PNG encoding failed: {error}").format(error=error)
+                    )
                 except RuntimeError:
                     return  # the owning window was destroyed during compression
             else:
@@ -1143,7 +1212,9 @@ class MainWindow(QMainWindow):
             except Exception as error:  # worker boundary: never escape into Qt
                 logger.exception("Unexpected plot export failure: %s", prepared.target)
                 try:
-                    emitter.failed.emit(job.request_id, f"Plot export failed: {error}")
+                    emitter.failed.emit(
+                        job.request_id, tr("Plot export failed: {error}").format(error=error)
+                    )
                 except RuntimeError:
                     return
             else:
@@ -1182,11 +1253,11 @@ class MainWindow(QMainWindow):
             return
         if not confirmed:
             self._finish_plot_export_job(request_id)
-            self.statusBar().showMessage("Plot export cancelled; existing file was not changed")
+            self.statusBar().showMessage(tr("Plot export cancelled; existing file was not changed"))
             return
         confirmed_job = replace(job, expected_target=snapshot_object)
         self._active_plot_export = confirmed_job
-        self.statusBar().showMessage("Replacing existing plot export…")
+        self.statusBar().showMessage(tr("Replacing existing plot export…"))
         self._start_plot_export_worker(confirmed_job, overwrite=True)
 
     def _plot_export_completed(self, request_id: int, exported_object: object) -> None:
@@ -1197,14 +1268,14 @@ class MainWindow(QMainWindow):
         self._finish_plot_export_job(request_id)
         self.settings_service.set_plot_export_directory(exported.parent)
         self._schedule_settings_save()
-        self.statusBar().showMessage(f"Exported plot to {exported}")
+        self.statusBar().showMessage(tr("Exported plot to {exported}").format(exported=exported))
         logger.info("Exported current plot to %s", exported)
 
     def _plot_export_failed(self, request_id: int, message: str) -> None:
         if self._current_plot_export_job(request_id) is None:
             return
         self._finish_plot_export_job(request_id)
-        QMessageBox.critical(self, "Plot Export Error", message)
+        QMessageBox.critical(self, tr("Plot Export Error"), message)
 
     def _current_plot_export_job(self, request_id: int) -> _PlotExportJob | None:
         job = self._active_plot_export
@@ -1228,12 +1299,14 @@ class MainWindow(QMainWindow):
         self._flush_pending_selection_preview()
         if not self._dataset_is_fresh:
             self.statusBar().showMessage(
-                "Wait for the current folder analysis before exporting a plot"
+                tr("Wait for the current folder analysis before exporting a plot")
             )
             return None
         request = self.detail_panel.current_export_request
         if request is None:
-            self.statusBar().showMessage("Select a valid curve or overlay before exporting a plot")
+            self.statusBar().showMessage(
+                tr("Select a valid curve or overlay before exporting a plot")
+            )
             return None
         return request
 
@@ -1316,10 +1389,16 @@ class MainWindow(QMainWindow):
             self.statusBar().setToolTip("")
             return aggregation
 
-        tooltip_lines = [f"Warning reasons ({aggregation.warning_records} warning records):"]
+        tooltip_lines = [
+            tr("Warning reasons ({count} warning records):").format(
+                count=aggregation.warning_records
+            )
+        ]
         for reason in aggregation.reasons:
             label = reason.code or reason.message
-            tooltip_lines.append(f"{label}: {reason.record_count} record(s)")
+            tooltip_lines.append(
+                tr("{label}: {count} record(s)").format(label=label, count=reason.record_count)
+            )
             logger.info(
                 "Warning reason: source=%s code=%s records=%s affected_rows=%s message=%s",
                 reason.source.value,

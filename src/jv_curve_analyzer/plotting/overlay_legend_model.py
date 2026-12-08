@@ -18,6 +18,7 @@ from PySide6.QtGui import QColor
 
 from jv_curve_analyzer.core.formatting import format_pce
 from jv_curve_analyzer.core.models import AnalysisRecord
+from jv_curve_analyzer.i18n import tr
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,7 +112,7 @@ class OverlayLegendTableModel(QAbstractTableModel):
             and orientation == Qt.Orientation.Horizontal
             and 0 <= section < len(self.HEADERS)
         ):
-            return self.HEADERS[section]
+            return tr(self.HEADERS[section]) if section == 1 else self.HEADERS[section]
         return None
 
     def data(
@@ -133,11 +134,9 @@ class OverlayLegendTableModel(QAbstractTableModel):
         if role == int(Qt.ItemDataRole.BackgroundRole) and column is OverlayLegendColumn.COLOR:
             return QColor(entry.color)
         if role == int(Qt.ItemDataRole.ToolTipRole):
-            return (
-                f"{entry.display_name}\n"
-                f"PCE: {format_pce(entry.pce_percent)}\n"
-                f"Curve color: {entry.color}"
-            )
+            return f"{entry.display_name}\n" f"PCE: {format_pce(entry.pce_percent)}\n" + tr(
+                "Curve color: {color}"
+            ).format(color=entry.color)
         if role == int(Qt.ItemDataRole.TextAlignmentRole):
             alignment = Qt.AlignmentFlag.AlignVCenter
             alignment |= (

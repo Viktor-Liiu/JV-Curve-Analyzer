@@ -19,6 +19,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import QApplication, QStyle
 
+from jv_curve_analyzer.i18n import tr
 from jv_curve_analyzer.services.settings_service import SettingsService
 
 
@@ -172,15 +173,15 @@ class QuickAccessModel(QAbstractListModel):
         if entry is None:
             return None
         if role == int(Qt.ItemDataRole.DisplayRole):
-            return entry.display_name
+            return tr(entry.display_name) if entry.is_system else entry.display_name
         if role == int(Qt.ItemDataRole.DecorationRole):
             return QIcon(entry.icon)
         if role == int(Qt.ItemDataRole.ToolTipRole):
             suffix = (
-                "\nUnavailable - the location is retained"
+                "\n" + tr("Unavailable - the location is retained")
                 if entry.is_available is False
                 else (
-                    "\nAvailability will be checked when opened"
+                    "\n" + tr("Availability will be checked when opened")
                     if entry.is_available is None
                     else ""
                 )

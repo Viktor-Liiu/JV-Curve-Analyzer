@@ -12,11 +12,13 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QCheckBox,
     QColorDialog,
+    QComboBox,
     QDialogButtonBox,
     QDoubleSpinBox,
     QInputDialog,
     QMessageBox,
     QScrollArea,
+    QSpinBox,
 )
 from pytestqt.qtbot import QtBot
 
@@ -100,6 +102,41 @@ def test_all_settings_have_editors_and_detached_defaults(dialog: BoxSettingsDial
     values["axes"]["ff"]["title"] = "Changed"
     assert dialog.style_values() == original
     assert all(normalize_style({"whisker": rule})["whisker"] == rule for rule in WHISKERS)
+
+
+def test_legacy_summary_maps_once_and_new_options_are_validated() -> None:
+    old = {"show_values": True, "show_mean": False, "show_minmax": True}
+    migrated = normalize_style(old)
+    assert migrated["title_style"] == "full"
+    assert migrated["label_min"] and migrated["label_max"] and migrated["label_median"]
+    assert not migrated["label_q1"] and not migrated["label_q3"] and not migrated["label_mean"]
+    assert "show_values" not in migrated and normalize_style(migrated) == migrated
+    assert not normalize_style({**old, "label_min": False})["label_min"]
+    assert normalize_style({"title_style": "invalid"})["title_style"] == "short"
+    for invalid in (False, 2.2, -5, 7, "3", {}):
+        assert normalize_style({"value_decimals": invalid})["value_decimals"] == -1
+
+
+def test_title_and_numeric_controls_round_trip(dialog: BoxSettingsDialog) -> None:
+    combo = dialog.controls["title_style"]
+    precision = dialog.controls["value_decimals"]
+    assert isinstance(combo, QComboBox) and combo.currentData() == "short"
+    assert isinstance(precision, QSpinBox) and precision.value() == -1
+    combo.setCurrentIndex(combo.findData("full"))
+    for key in ("label_min", "label_q3", "label_mean", "show_mean"):
+        flag = dialog.controls[key]
+        assert isinstance(flag, QCheckBox)
+        flag.setChecked(key != "show_mean")
+    precision.setValue(0)
+    assert dialog.style_values()["value_decimals"] == 0
+    precision.setValue(6)
+    style = dialog.style_values()
+    assert style["label_mean"] and not style["show_mean"]
+    assert style["label_min"] and style["label_q3"] and not style["label_max"]
+    assert style["title_style"] == "full" and style["value_decimals"] == 6
+    dialog._populate({})
+    dialog._populate(style)
+    assert dialog.style_values() == style
 
 
 def test_manual_values_convert_only_ff_and_keep_full_precision(

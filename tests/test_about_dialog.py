@@ -5,9 +5,11 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import QPoint, QSettings, QSize, Qt
 from PySide6.QtGui import QColor, QImage
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QLabel, QMessageBox
+from pytestqt.qtbot import QtBot
 
 import jv_curve_analyzer.ui.dialogs.about_dialog as about_dialog_module
+from jv_curve_analyzer.i18n import tr
 from jv_curve_analyzer.services.settings_service import PIXEL_AREA_KEY
 from jv_curve_analyzer.ui.dialogs.about_dialog import (
     ABOUT_MINIMUM_SIZE,
@@ -61,6 +63,49 @@ def test_about_dialog_has_analyzer_identity_badges_author_and_capabilities(qtbot
         "axis limits" in dialog.capability_description_labels["Curve Preview and Comparison"].text()
     )
     assert "PNG/SVG" in dialog.capability_description_labels["Reproducible Export"].text()
+
+
+@pytest.mark.parametrize("language", ["zh_CN", "zh_TW", "ru", "ja"])
+def test_about_localizes_presented_text_but_preserves_diagnostics(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, language: str
+) -> None:
+    settings = QSettings(str(tmp_path / "private.ini"), QSettings.Format.IniFormat)
+    log = tmp_path / "private.log"
+    english = AboutDialog(settings=settings, log_path=log)
+    qtbot.addWidget(english)
+    monkeypatch.setattr("jv_curve_analyzer.i18n._language", language)
+    dialog = AboutDialog(settings=settings, log_path=log)
+    qtbot.addWidget(dialog)
+    dialog.show()
+    dialog.technical_details_button.click()
+    for source, localized in [
+        (english.windowTitle(), dialog.windowTitle()),
+        (english.subtitle_label.text(), dialog.subtitle_label.text()),
+        (english.description_label.text(), dialog.description_label.text()),
+        (english.attribution_label.text(), dialog.attribution_label.text()),
+        (english.footer_label.text(), dialog.footer_label.text()),
+        (english.channel_badge.text(), dialog.channel_badge.text()),
+        (english.mode_badge.text(), dialog.mode_badge.text()),
+        (english.release_date_label.text(), dialog.release_date_label.text()),
+        (english.technical_details_button.text(), dialog.technical_details_button.text()),
+        (english.copy_system_info_button.text(), dialog.copy_system_info_button.text()),
+        (english.close_button.text(), dialog.close_button.text()),
+    ]:
+        assert localized and localized != source
+    for title, description in about_dialog_module._CAPABILITIES:
+        assert dialog.capability_description_labels[title].text() == tr(description) != description
+        labels = dialog.capability_cards[title].findChildren(QLabel)
+        assert tr(title) != title and tr(title) in [item.text() for item in labels]
+    assert dialog.technical_detail_labels["Log path"].text() == str(log)
+    assert dialog.system_info_labels["Version"].text() == __version__
+    assert dialog.system_info_labels["Author"].text() == AUTHOR_NAME
+    assert "V (V)" in dialog.system_info_labels["Measurement profile"].text()
+    dialog.copy_system_info()
+    assert dialog.copy_status_label.text() == tr("System information copied")
+    assert (
+        QApplication.clipboard().text() == english.diagnostics_text() == dialog.diagnostics_text()
+    )
+    assert str(tmp_path) not in dialog.diagnostics_text()
 
 
 @pytest.mark.parametrize(

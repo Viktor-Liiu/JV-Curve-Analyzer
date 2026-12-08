@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from jv_curve_analyzer.core.models import AnalysisRecord
 from jv_curve_analyzer.core.overlay import OverlayPlan, build_overlay_plan
+from jv_curve_analyzer.i18n import tr
 from jv_curve_analyzer.plotting.plot_limits import DEFAULT_PLOT_LIMITS, PlotLimits
 from jv_curve_analyzer.plotting.plot_options import DEFAULT_PLOT_OPTIONS, PlotOptions
 from jv_curve_analyzer.services.performance_monitor import (
@@ -138,13 +139,13 @@ class DetailPanel(QWidget):
         )
         self.details_toggle = QToolButton(self.details_container)
         self.details_toggle.setObjectName("details_toggle")
-        self.details_toggle.setText("Details")
+        self.details_toggle.setText(tr("Details"))
         self.details_toggle.setCheckable(True)
         self.details_toggle.setChecked(True)
         self.details_toggle.setArrowType(Qt.ArrowType.DownArrow)
         self.details_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.details_toggle.setAccessibleName("Show or hide analysis details")
-        self.details_toggle.setToolTip("Collapse the analysis details panel")
+        self.details_toggle.setAccessibleName(tr("Show or hide analysis details"))
+        self.details_toggle.setToolTip(tr("Collapse the analysis details panel"))
         self.details_toggle.clicked.connect(self._details_toggle_clicked)
         self.details_mode_label = QLabel(self.details_container)
         self.details_mode_label.setObjectName("details_responsive_mode")
@@ -562,9 +563,9 @@ class DetailPanel(QWidget):
             Qt.ArrowType.DownArrow if self._details_expanded else Qt.ArrowType.RightArrow
         )
         self.details_toggle.setToolTip(
-            "Collapse the analysis details panel"
+            tr("Collapse the analysis details panel")
             if self._details_expanded
-            else "Expand the analysis details panel"
+            else tr("Expand the analysis details panel")
         )
 
         if self._details_expanded:
@@ -638,9 +639,9 @@ class DetailPanel(QWidget):
         if self._responsive_mode is ResponsiveMode.NORMAL:
             text = ""
         elif self._responsive_mode is ResponsiveMode.COMPACT:
-            text = "Compact layout"
+            text = tr("Compact layout")
         else:
-            text = "Very compact layout"
+            text = tr("Very compact layout")
         self.details_mode_label.setText(text)
 
 

@@ -21,6 +21,7 @@ FONTS = (
     "Times New Roman",
 )
 CHOICES = {
+    "title_style": ("short", "full"),
     "whisker": WHISKERS,
     "font_family": FONTS,
     "point_marker": MARKERS,
@@ -44,7 +45,12 @@ FLAGS = {
     "show_mean": True,
     "show_median": True,
     "show_minmax": False,
-    "show_values": False,
+    "label_min": False,
+    "label_max": False,
+    "label_mean": False,
+    "label_median": False,
+    "label_q1": False,
+    "label_q3": False,
     "show_outliers": True,
     "show_n": True,
     "show_grid": True,
@@ -149,6 +155,19 @@ def normalize_style(settings: dict[str, Any]) -> dict[str, Any]:
     for key, default in FLAGS.items():
         flag = raw.get(key)
         style[key] = flag if isinstance(flag, bool) else default
+    # v1.1 tied labels to the marker switches. Migrate once so editing a
+    # marker later never changes which numerical annotations are requested.
+    if raw.get("show_values") is True:
+        for label, marker in (
+            ("label_min", "show_minmax"),
+            ("label_max", "show_minmax"),
+            ("label_mean", "show_mean"),
+            ("label_median", "show_median"),
+        ):
+            if label not in raw:
+                style[label] = style[marker]
+    decimals = raw.get("value_decimals")
+    style["value_decimals"] = decimals if type(decimals) is int and 0 <= decimals <= 6 else -1
     for key, (initial, low, high, _) in NUMBERS.items():
         number = _number(raw.get(key), low, high)
         if key == "aspect" and number is not None and 0 < number < 0.3:
@@ -157,6 +176,8 @@ def normalize_style(settings: dict[str, Any]) -> dict[str, Any]:
     for key, options in CHOICES.items():
         choice = raw.get(key)
         style[key] = choice if isinstance(choice, str) and choice in options else options[0]
+    if "title_style" not in raw and type(raw.get("show_values")) is bool:
+        style["title_style"] = "full"
     for key, color in COLORS.items():
         candidate = raw.get(key)
         style[key] = (

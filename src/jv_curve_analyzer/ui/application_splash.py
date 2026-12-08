@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from jv_curve_analyzer.i18n import tr
 from jv_curve_analyzer.services.performance_monitor import trace_idle_callback
 from jv_curve_analyzer.ui.branding import application_icon
 from jv_curve_analyzer.version import AUTHOR_NAME, __release_date__, __version__
@@ -105,7 +106,7 @@ class ApplicationSplashScreen(QWidget):
         self.icon_label = QLabel(self.card)
         self.icon_label.setObjectName("splash_icon")
         self.icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.icon_label.setAccessibleName("J-V Curve Analyzer application icon")
+        self.icon_label.setAccessibleName(tr("J-V Curve Analyzer application icon"))
         layout.addWidget(self.icon_label, 38)
 
         information = QVBoxLayout()
@@ -114,26 +115,26 @@ class ApplicationSplashScreen(QWidget):
 
         self.name_label = QLabel("J-V Curve Analyzer", self.card)
         self.name_label.setObjectName("splash_application_name")
-        self.name_label.setAccessibleName("Application name")
+        self.name_label.setAccessibleName(tr("Application name"))
         title_font = QFont(self.name_label.font())
         title_font.setPointSize(25)
         title_font.setBold(True)
         self.name_label.setFont(title_font)
         information.addWidget(self.name_label)
 
-        tagline = QLabel("Photovoltaic current-voltage analysis", self.card)
+        tagline = QLabel(tr("Photovoltaic current-voltage analysis"), self.card)
         tagline.setObjectName("splash_tagline")
         tagline.setWordWrap(True)
         information.addWidget(tagline)
 
-        self.version_label = QLabel(f"Version {__version__}", self.card)
+        self.version_label = QLabel(tr("Version {version}").format(version=__version__), self.card)
         self.version_label.setObjectName("splash_version")
         information.addWidget(self.version_label)
         information.addSpacing(16)
 
-        self.status_label = QLabel("Starting J-V Curve Analyzer…", self.card)
+        self.status_label = QLabel(tr("Starting J-V Curve Analyzer…"), self.card)
         self.status_label.setObjectName("splash_status")
-        self.status_label.setAccessibleName("Startup status")
+        self.status_label.setAccessibleName(tr("Startup status"))
         self.status_label.setWordWrap(True)
         status_font = QFont(self.status_label.font())
         status_font.setBold(True)
@@ -142,7 +143,7 @@ class ApplicationSplashScreen(QWidget):
 
         self.progress_bar = QProgressBar(self.card)
         self.progress_bar.setObjectName("splash_progress")
-        self.progress_bar.setAccessibleName("Startup activity")
+        self.progress_bar.setAccessibleName(tr("Startup activity"))
         self.progress_bar.setRange(0, 0)
         self.progress_bar.setTextVisible(False)
         self.progress_bar.setFixedHeight(4)
@@ -150,7 +151,7 @@ class ApplicationSplashScreen(QWidget):
         information.addStretch(2)
 
         self.author_label = QLabel(
-            f"Created by {AUTHOR_NAME}  •  {__release_date__}",
+            tr("Created by {author}  •  {date}").format(author=AUTHOR_NAME, date=__release_date__),
             self.card,
         )
         self.author_label.setObjectName("splash_author")
@@ -212,7 +213,7 @@ class ApplicationSplashScreen(QWidget):
         """Show the main window after a short non-blocking minimum display period."""
         if self._closed or self._completion_started or self._main_window_ref is not None:
             return
-        self.set_status("Ready")
+        self.set_status(tr("Ready"))
         self._main_window_ref = weakref.ref(main_window)
         if not self._elapsed.isValid():
             self._elapsed.start()

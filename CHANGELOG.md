@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1 — 2026-12-08
+
+- Choose English (default), Simplified Chinese, Traditional Chinese, Russian or
+  Japanese from the Language menu. Restart to apply the saved choice.
+- Show minimum, maximum, mean, median, Q1 and Q3 values independently in box
+  plots and exports. Choose automatic precision or zero to six decimal places.
+- Use Voc, Jsc, FF and PCE as the default panel titles. Full names and custom
+  titles remain available. Reopening a v1.1.0 project preserves its title style.
+
 ## 1.1.0 — 2026-12-08
 
 - Open Box Plot Analyzer with Ctrl+B. Combine measurement folders, assign nonadjacent

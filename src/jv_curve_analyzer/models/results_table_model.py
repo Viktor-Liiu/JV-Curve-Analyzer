@@ -18,7 +18,9 @@ from PySide6.QtCore import (
 from jv_curve_analyzer.core.formatting import format_ff, format_jsc, format_pce, format_voc
 from jv_curve_analyzer.core.models import AnalysisRecord, AnalysisStatus
 from jv_curve_analyzer.core.natural_sort import NaturalSortKey, natural_sort_key
+from jv_curve_analyzer.i18n import tr
 from jv_curve_analyzer.services.performance_monitor import measure_performance
+from jv_curve_analyzer.translations.measurements import localized_message
 
 
 class ResultColumn(IntEnum):
@@ -147,7 +149,7 @@ class ResultsTableModel(QAbstractTableModel):
             and orientation == Qt.Orientation.Horizontal
             and 0 <= section < len(self.HEADERS)
         ):
-            return self.HEADERS[section]
+            return tr(self.HEADERS[section]) if section == 0 else self.HEADERS[section]
         return None
 
     def data(
@@ -219,7 +221,15 @@ def _tooltip(record: AnalysisRecord, *, include_path: bool) -> str | None:
     if include_path:
         sections.append(str(record.absolute_path))
     if record.errors:
-        sections.append("Errors:\n" + "\n".join(f"- {message}" for message in record.errors))
+        sections.append(
+            tr("Errors:")
+            + "\n"
+            + "\n".join(f"- {localized_message(message)}" for message in record.errors)
+        )
     if record.warnings and record.status is not AnalysisStatus.VALID:
-        sections.append("Warnings:\n" + "\n".join(f"- {message}" for message in record.warnings))
+        sections.append(
+            tr("Warnings:")
+            + "\n"
+            + "\n".join(f"- {localized_message(message)}" for message in record.warnings)
+        )
     return "\n\n".join(sections) or None

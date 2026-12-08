@@ -25,6 +25,7 @@ from jv_curve_analyzer.core.formatting import (
     format_voc,
 )
 from jv_curve_analyzer.core.models import AnalysisRecord
+from jv_curve_analyzer.i18n import tr
 from jv_curve_analyzer.plotting.box_plot import Distribution, Dot, Panel, fit_box_layout, render_box
 from jv_curve_analyzer.ui.widgets.matplotlib_canvas import TeardownSafeFigureCanvas
 
@@ -36,7 +37,7 @@ def _number(value: float | None) -> str:
 def _summary(group: Distribution, metric: str, percent: bool) -> str:
     s = group.stats
     if s is None:
-        return f"{group.name}\nNo included values"
+        return group.name + "\n" + tr("No included values")
     units = {
         "voc": "Voc (V)",
         "jsc": "Jsc (mA cm⁻²)",
@@ -46,11 +47,14 @@ def _summary(group: Distribution, metric: str, percent: bool) -> str:
     return "\n".join(
         (
             f"{group.name} · {units[metric]} · n = {s.n}",
-            f"Mean {_number(s.mean)}   Median {_number(s.median)}",
-            f"Q1 {_number(s.q1)}   Q3 {_number(s.q3)}   IQR {_number(s.iqr)}",
-            f"Min {_number(s.minimum)}   Max {_number(s.maximum)}",
-            f"SD {_number(s.sd)}   SE {_number(s.se)}",
-            f"Whiskers {_number(s.low)} to {_number(s.high)}   Outliers {len(s.outliers)}",
+            f"{tr('Mean')} {_number(s.mean)}   {tr('Median')} {_number(s.median)}",
+            f"{tr('Q1')} {_number(s.q1)}   {tr('Q3')} {_number(s.q3)}   "
+            f"{tr('IQR')} {_number(s.iqr)}",
+            f"{tr('Minimum')} {_number(s.minimum)}   {tr('Maximum')} {_number(s.maximum)}",
+            f"{tr('SD')} {_number(s.sd)}   {tr('SE')} {_number(s.se)}",
+            tr("Whiskers {low} to {high}   Outliers {count}").format(
+                low=_number(s.low), high=_number(s.high), count=len(s.outliers)
+            ),
         )
     )
 
@@ -63,7 +67,7 @@ def _sample(record: AnalysisRecord, group: str, percent: bool) -> str:
         (
             record.display_name,
             str(record.absolute_path),
-            f"{group} · {record.status.value}",
+            f"{group} · {tr(record.status.value.title())}",
             f"Voc {format_voc(record.voc_v)}   Jsc {format_jsc(record.jsc_ma_cm2)}",
             f"FF {ff}   PCE {format_pce(record.pce_percent)}",
             f"Vmpp {format_vmpp(record.vmpp_v)}   Jmpp {format_jmpp(record.jmpp_ma_cm2)}",
@@ -86,7 +90,7 @@ class BoxCanvas(QWidget):
         self.canvas.setParent(self)
         self.canvas.setObjectName("box_plot_canvas")
         self.canvas.setMouseTracking(True)
-        self.canvas.setAccessibleName("Photovoltaic parameter distributions")
+        self.canvas.setAccessibleName(tr("Photovoltaic parameter distributions"))
         self.project: BoxProject | None = None
         self.settings = normalize_style({})
         self.current_metric: str | None = None
