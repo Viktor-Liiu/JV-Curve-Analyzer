@@ -1,0 +1,104 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.tox/
+.nox/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Independent local environment
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Local agent/session state
+/.agents/
+/.codex/
+
+# Test/build scratch
+/.tmp*
+/tmp/
+/build/
+/dist/
+/release/
+*.spec.bak
+/benchmark-output/
+/.benchmarks/
+/benchmark-*.json
+/benchmark-*.csv
+
+# Editors and operating systems
+.idea/
+.vscode/
+.vs/
+*.swp
+*.swo
+*.tmp
+*.bak
+*.orig
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Application logs, crash reports, and local settings exports
+*.log
+*.log.*
+*.dmp
+*.hdmp
+*.mdmp
+*.stackdump
+*.crash
+*.etl
+*.evtx
+*.wer
+/crash-reports/
+/hang-captures/
+/idle-traces/
+/diagnostic-captures/
+/local-settings/
+/jv_curve_analyzer.ini
+/JV Curve Analyzer.portable.ini
+/.jv-backup-*/
+/.jv-update-*/
+/settings-export*.ini
+/*.exe
+/*.msi
+/*.msix
+/*.zip
+/screenshot*.png
+/manual-ui-*.png
+
+# Local measurement and export directories
+/local-measurements/
+/measurement-data/
+/exports/
+
+# Analyzer-generated exports and local measurements are private by default.
+/jv_analysis_results.csv
+/jv_analysis_results_*.csv
+/*_jv_plot.png
+/*_jv_plot.svg
+/jv_curve_overlay.png
+/jv_curve_overlay.svg
+
+# Local engineering history. Publish only reviewed documentation.
+/docs/*.md
+!/docs/AVATAR_PROVENANCE.md
+!/docs/IMPLEMENTATION_REPORT.md
+!/docs/MANUAL_UI_TESTS.md
+!/docs/PRIVACY_AND_OFFLINE_BEHAVIOR.md
+!/docs/RELEASE_CHECKLIST.md
+!/docs/VALIDATION.md
+*.csv
+!/tests/fixtures/Synthetic Cell 1.csv

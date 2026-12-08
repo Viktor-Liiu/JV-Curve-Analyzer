@@ -1,0 +1,24 @@
+# Changelog
+
+## 1.0.0 — 2026-12-08
+
+- PNG and SVG copy and save actions follow the current plot canvas, including its aspect
+  ratio, axis bounds, margins, markers, metric choices and transparency. PNG remains 300 DPI.
+- Portable Windows builds can check GitHub Releases on launch or on demand. A confirmed
+  update downloads in the background, validates the archive, backs up the old runtime and
+  restarts the app. Analysis works offline.
+- Keep settings and Quick Access pins beside the executable with an optional portable INI.
+- Large PNG exports compress in the background. Batch sorting, repeated file names and
+  rapid folder changes take less work on the UI thread.
+- The parser rejects embedded NUL bytes and surplus fields that could shift the measurement
+  columns. The measurement profile, formulas and QC thresholds are unchanged.
+- A versioned Windows workflow tests builds and publishes a ZIP and SHA-256 file for
+  matching release tags. The public regression sample is synthetic.
+
+## Earlier versions
+
+- **0.3.3** hardened content caching, cancellation, non-finite metrics, file publication,
+  clipboard handling and Windows DLL discovery.
+- **0.3.1–0.3.2** introduced responsive plot layouts, collapsible details and idle diagnostics.
+- **0.3.0** added persistent axis limits and refined plot controls.
+- **0.1–0.2** established the analysis, quality checks, batch selection and export workflows.

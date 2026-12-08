@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=80", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jv-curve-analyzer"
+dynamic = ["version"]
+description = "Standalone Windows desktop application for analyzing photovoltaic J-V curves."
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+authors = [{ name = "Xuanyu (Viktor) Liu" }]
+dependencies = [
+    "matplotlib>=3.11,<4",
+    "numpy>=2.5,<3",
+    "pandas>=3.0,<4",
+    "pillow>=12,<13",
+    "PySide6>=6.11,<6.12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "black>=25.1",
+    "mypy>=2.1",
+    "pyinstaller>=6.21",
+    "pytest>=9.1",
+    "pytest-qt>=4.5",
+    "ruff>=0.15",
+]
+
+[project.scripts]
+jv-curve-analyzer = "jv_curve_analyzer.app:main"
+
+[project.gui-scripts]
+jv-curve-analyzer-gui = "jv_curve_analyzer.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = {attr = "jv_curve_analyzer.version.__version__"}
+
+[tool.setuptools.package-data]
+jv_curve_analyzer = ["resources/**/*.svg", "resources/**/*.png", "resources/**/*.ico"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.black]
+line-length = 100
+target-version = ["py314"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = []
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+mypy_path = "src"
+packages = ["jv_curve_analyzer"]
+warn_unused_configs = true
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = ["PySide6.*", "matplotlib.*", "pandas.*"]
+ignore_missing_imports = true

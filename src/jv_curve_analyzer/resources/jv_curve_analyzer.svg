@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>J-V Curve Analyzer application icon</title>
+  <desc>A neutral chart tile showing a photovoltaic current-voltage curve.</desc>
+  <rect x="10" y="10" width="236" height="236" rx="48" fill="#28485f"/>
+  <rect x="18" y="18" width="220" height="220" rx="40" fill="none" stroke="#537087" stroke-width="4"/>
+  <path d="M50 43V181H216" fill="none" stroke="#dce7ed" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M51 72C90 72 126 73 154 77C177 80 190 88 198 104C205 119 208 142 208 177"
+        fill="none" stroke="#62c8dc" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="191" cy="94" r="10" fill="#f1b55c" stroke="#28485f" stroke-width="4"/>
+  <path d="M76 207H180" fill="none" stroke="#8ea7b7" stroke-width="8" stroke-linecap="round"/>
+</svg>
