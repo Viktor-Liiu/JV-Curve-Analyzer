@@ -23,7 +23,7 @@ def natural_sort_key(value: str | PurePath) -> NaturalSortKey:
     for part in _NUMBER_PATTERN.split(folded):
         if not part:
             continue
-        tokens.append((1, int(part)) if part.isdigit() else (0, part))
+        tokens.append((1, int(part)) if part.isdecimal() else (0, part))
     return tuple(tokens), folded, normalized
 
 

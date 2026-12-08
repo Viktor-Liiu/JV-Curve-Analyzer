@@ -190,7 +190,9 @@ class UpdateController(QObject):
                 self._cleanup(result)
                 self._clear_progress()
                 QMessageBox.information(
-                    self.window, "Update postponed", "Finish active exports and try again."
+                    self.window,
+                    "Update postponed",
+                    "Finish active exports and close Box Plot Analyzer first.",
                 )
                 return
             if self.progress is not None:
@@ -218,7 +220,9 @@ class UpdateController(QObject):
                 QTimer.singleShot(5000, self, lambda: self._defer(release))
             else:
                 QMessageBox.information(
-                    self.window, "Update available", "Finish active exports and check again."
+                    self.window,
+                    "Update available",
+                    "Finish active exports and close Box Plot Analyzer first.",
                 )
             return
         prompt = f"Version {release.version} is available. You have {__version__}.\n\n" + (

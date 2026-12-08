@@ -25,7 +25,7 @@ not represent experimental results.
 
 ## Start in three steps
 
-1. Download **JV-Curve-Analyzer-v1.0.0-Windows-x64.zip** from the [v1.0.0 release](https://github.com/Viktor-Liiu/JV-Curve-Analyzer/releases/tag/v1.0.0), or choose the ZIP for the latest version.
+1. Choose the Windows x64 ZIP from the [latest release](https://github.com/Viktor-Liiu/JV-Curve-Analyzer/releases/latest). The v1.1.0 build includes Box Plot Analyzer.
 2. Extract the entire archive to its own writable folder on Windows 10 or 11 (x64).
    Keep `JV Curve Analyzer.exe`, `_internal` and `README.txt` together. Double-click the EXE
    in the extracted folder. No administrator privileges are needed.
@@ -33,7 +33,7 @@ not represent experimental results.
    Select one row to inspect a curve or Ctrl/Shift-select rows to overlay them.
 
 The executable is unsigned. You can check the download with
-`Get-FileHash .\JV-Curve-Analyzer-v1.0.0-Windows-x64.zip -Algorithm SHA256` in PowerShell
+`Get-FileHash .\JV-Curve-Analyzer-v1.1.0-Windows-x64.zip -Algorithm SHA256` in PowerShell
 and compare it with the accompanying `.zip.sha256` file. Use the release assets for the
 Windows app. GitHub's source archives are for developers.
 
@@ -109,6 +109,57 @@ or establish hysteresis. The desktop workflow uses the generic J-V quality polic
 - **Export CSV** includes every record in the current scan, including warning and invalid
   rows, in natural path order. Table sorting and selection do not restrict the exported batch.
   The file uses UTF-8 with BOM and preserves numerical precision.
+
+## Box Plot Analyzer · Windows v1.1
+
+![Four box plots comparing 80 synthetic measurements in four groups](docs/box-plots.png)
+
+The example uses synthetic measurements. The steep-slope warnings are intentional.
+
+1. Open **Box Plot Analyzer** with **Ctrl+B**. The workspace starts with the current
+   results and selection. **Add CSVs** and **Add folder** append measurements from
+   other locations. Set the area before importing. Each file keeps its own area.
+2. Ctrl-click files 1, 3 and 5, choose **+ New group**, and name the group Control.
+   Repeat for files 2, 4 and 6. Shift-click selects a range. You can also right-click
+   selected rows in the main results table to create a group.
+3. Select a group and assign files to it. A file moves out of its old group when
+   reassigned. Unassigned files stay available. Drag a group to reorder it, or
+   double-click to change its name and color. File identity uses the full path.
+4. Hover over a box for summary statistics or over a point for its source. Click a
+   point to review its J-V curve and quality details. Right-click to move, exclude
+   or restore it. Double-click an empty part of a panel to enlarge it or return to
+   the overview. **Statistics** shows all four metrics for every group.
+5. In **Plot settings**, customize axes, titles, markers, box colors, ticks and
+   spacing. Save a style template for future projects. FF initially uses percent.
+   Changing to a fraction converts the FF bounds and step. Manual limits only affect
+   presentation. Jitter moves points horizontally and remains stable across redraws.
+6. **Export** copies or saves the current view as SVG or PNG. Select 300 or 600 DPI
+   for PNG. You can also save four separate figures and either CSV table. The grouped
+   measurements CSV includes file paths, pixel areas and review decisions. Transparent
+   backgrounds are optional. The PNG limit is 80 megapixels per image.
+
+### Reading the statistics
+
+Each included file contributes at most one finite value to each metric. An absent
+metric can reduce that panel's sample count. Warnings remain included. Invalid rows
+start excluded and require a recorded manual review. No outliers are dropped from
+the calculations. Inspect the underlying data before overriding a quality decision.
+
+The box spans the 25th and 75th percentiles with the median inside. Quantiles use
+linear interpolation at zero-based rank `(n − 1) × p`. The default whiskers reach
+the most extreme observations inside the 1.5 × IQR fences. Other choices include
+min–max, 5–95%, 10–90%, mean ± SD and mean ± SE. Min and max always refer to actual
+observations. SD uses the sample denominator n − 1. SE is SD divided by √n. Both
+are unavailable for one observation. This version reports descriptive statistics only.
+
+### Saving a project
+
+Save a `.jvbox` file with **Ctrl+S**. It contains file references, source hashes,
+areas, groups, exclusions, review state and plotting options. Keep the original
+measurements in place. On opening, the application reanalyzes the source CSVs and
+excludes changed or unavailable sources pending review. Network and linked paths
+require explicit re-import. Save projects separately from the program directory.
+Review paths before sharing a project or table. Close the workspace before updating.
 
 ## Updates and privacy
 

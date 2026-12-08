@@ -8,10 +8,21 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from threading import Event, Thread
+from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QEvent, QObject, QSettings, QSignalBlocker, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import (
+    QEvent,
+    QObject,
+    QPoint,
+    QSettings,
+    QSignalBlocker,
+    QSize,
+    Qt,
+    QTimer,
+    Signal,
+)
 from PySide6.QtGui import QAction, QCloseEvent, QKeySequence, QResizeEvent, QShowEvent
-from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QSplitter
+from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QMessageBox, QSplitter
 
 from jv_curve_analyzer.core.models import AnalysisRecord
 from jv_curve_analyzer.core.overlay import build_overlay_plan
@@ -77,6 +88,9 @@ from jv_curve_analyzer.workers.scan_worker import (
     ScanWorker,
     create_folder_scan_worker,
 )
+
+if TYPE_CHECKING:
+    from jv_curve_analyzer.ui.box_window import BoxWindow
 
 logger = logging.getLogger(__name__)
 
@@ -144,6 +158,7 @@ class MainWindow(QMainWindow):
 
         self.settings_service = SettingsService(settings)
         self.analysis_service = analysis_service or AnalysisService()
+        self.box_window: BoxWindow | None = None
         self._selected_folder: Path | None = None
         self._scan_generation = 0
         self._pending_request_id = 0
@@ -338,13 +353,38 @@ class MainWindow(QMainWindow):
         self.clear_selection_action.triggered.connect(self.results_panel.clear_selection)
         selection_menu.addAction(self.select_all_action)
         selection_menu.addAction(self.clear_selection_action)
+        self.box_action = QAction("Box Plot Analyzer", self)
+        self.box_action.setObjectName("box_plot_action")
+        self.box_action.setShortcut(QKeySequence("Ctrl+B"))
+        self.box_action.triggered.connect(self.open_box_analyzer)
+        self.toolbar.addSeparator()
+        self.toolbar.addAction(self.box_action)
+        selection_menu.addSeparator()
+        selection_menu.addAction(self.box_action)
+        group_action = QAction("New box plot group from selection…", self)
+        group_action.triggered.connect(self._group_selection)
+        selection_menu.addAction(group_action)
+        table = self.results_panel.table
+        table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+
+        def table_menu(pos: QPoint) -> None:
+            menu = QMenu(self)
+            menu.addAction(self.box_action)
+            if self._dataset_is_fresh and self.results_panel.selected_paths():
+                menu.addAction(group_action)
+            menu.exec(table.viewport().mapToGlobal(pos))
+            menu.deleteLater()
+
+        table.customContextMenuRequested.connect(table_menu)
 
         help_menu = self.menuBar().addMenu("&Help")
         self.updates = UpdateController(
             self,
             help_menu,
             self.settings_service.settings,
-            lambda: self._active_csv_export is not None or self._active_plot_export is not None,
+            lambda: self._active_csv_export is not None
+            or self._active_plot_export is not None
+            or self.box_window is not None,
         )
         self.about_action = QAction("&About J-V Curve Analyzer", self)
         self.about_action.triggered.connect(self._show_about)
@@ -353,6 +393,42 @@ class MainWindow(QMainWindow):
         self.toolbar.refresh_action.setEnabled(False)
         self._refresh_csv_export_enabled()
         self._set_plot_export_enabled(False)
+
+    def open_box_analyzer(self) -> None:
+        from jv_curve_analyzer.ui.box_window import BoxWindow
+
+        if self.box_window is None:
+            self.box_window = BoxWindow(
+                self.settings_service.settings, self.toolbar.pixel_area_spin.value(), self
+            )
+            self.box_window.closed.connect(self._box_closed)
+            if self._dataset_is_fresh:
+                self.box_window.add_records(
+                    self.records, self.results_panel.selected_paths(), initial=True
+                )
+        if self.box_window.isMinimized():
+            self.box_window.showNormal()
+        else:
+            self.box_window.show()
+        self.box_window.raise_()
+        self.box_window.activateWindow()
+
+    def _group_selection(self) -> None:
+        selected = self.results_panel.selected_records()
+        if not self._dataset_is_fresh or not selected:
+            self.statusBar().showMessage("Select analyzed curves first.", 4000)
+            return
+        existing = self.box_window is not None
+        self.open_box_analyzer()
+        window = self.box_window
+        if window is None or window.task is not None:
+            return
+        if existing:
+            window.add_records(selected, self.results_panel.selected_paths())
+        window.panel.new_group()
+
+    def _box_closed(self) -> None:
+        self.box_window = None
 
     def _connect_signals(self) -> None:
         self.folder_explorer.selected_folder.connect(self._folder_selected)
@@ -1186,6 +1262,9 @@ class MainWindow(QMainWindow):
             application.removeEventFilter(self)
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
+        if self.box_window is not None and not self.box_window.close():
+            event.ignore()
+            return
         self._closing_after_workers = True
         self.updates.shutdown()
         if self._active_csv_export is not None:

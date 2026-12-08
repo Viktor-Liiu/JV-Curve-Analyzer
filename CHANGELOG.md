@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 — 2026-12-08
+
+- Open Box Plot Analyzer with Ctrl+B. Combine measurement folders, assign nonadjacent
+  files to exclusive groups and inspect Voc, Jsc, FF and PCE side by side.
+- Review source curves from individual points. Warning rows remain included. Invalid
+  rows require review before any finite metrics can enter the statistics.
+- Save groups, per-file areas, exclusions, reviews and plot settings as a local
+  `.jvbox` project. Modified or missing sources are flagged when the project reopens.
+- Customize axes, labels, statistical markers, colors and templates. Export the full
+  figure or separate panels in SVG or 300/600 DPI PNG, and save both CSV tables.
+- Preserve the existing measurement formulas, QC policy and Windows ZIP update format.
+
 ## 1.0.0 — 2026-12-08
 
 - PNG and SVG copy and save actions follow the current plot canvas, including its aspect

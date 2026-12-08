@@ -5,6 +5,10 @@ from pathlib import Path
 from jv_curve_analyzer.core.natural_sort import natural_sort_key
 
 
+def test_superscripts_in_source_names_are_text() -> None:
+    assert natural_sort_key("1²3.csv") < natural_sort_key("1²4.csv")
+
+
 def test_natural_sort_orders_numeric_file_names() -> None:
     values = ["Pixel 10.csv", "Pixel 2.csv", "Pixel 1.csv"]
 

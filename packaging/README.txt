@@ -1,4 +1,4 @@
-J-V CURVE ANALYZER 1.0.0
+J-V CURVE ANALYZER 1.1.0
 ========================
 
 J-V Curve Analyzer is a standalone Windows application for browsing,
@@ -36,6 +36,30 @@ _internal. A verified update replaces the packaged files, leaves your optional
 INI intact and keeps a backup of the previous version. If startup fails the
 helper attempts to restore the backup. You can turn off automatic checks in
 Help and check manually whenever you want.
+
+BOX PLOT ANALYZER
+-----------------
+
+Open Box Plot Analyzer (Ctrl+B) after a scan. The workspace starts with the
+current results and selection. Add CSVs or folders from other experiments.
+Check Area for new files before importing. Existing curves retain their area.
+
+Ctrl-click files 1, 3 and 5, then choose + New group. Repeat with 2, 4 and 6.
+Assigning a file to another group moves it. Drag groups to reorder them.
+Double-click a group to edit its name and color. Right-click files for review.
+Warning rows are included. Invalid rows require review. Only available finite
+values contribute to each metric. Exclusions never change measurement files.
+
+Hover over boxes for statistics and dots for individual results. Click a dot
+to open its J-V details. Double-click the plot to switch between a single
+metric and the complete figure. Plot settings includes axes, whiskers, FF
+units and templates. Export saves the current view, four separate figures
+or CSV tables. Save your project before closing or installing an update.
+
+A .jvbox project references the original CSVs by absolute path and checks
+their SHA-256 on reopen. Keep the original files. Re-import moved, linked or
+network files manually. Check excluded rows before reusing a project. Project
+files and grouped measurement exports contain paths and may be private.
 
 MEASUREMENT FILES
 -----------------
@@ -105,13 +129,13 @@ Run validation and create the Windows package with:
 The build requires 64-bit Python 3.14, runs scientific and packaged-GUI smoke
 checks, and writes:
 
-    .\release\JV-Curve-Analyzer-v1.0.0-Windows-x64.zip
-    .\release\JV-Curve-Analyzer-v1.0.0-Windows-x64.zip.sha256
+    .\release\JV-Curve-Analyzer-v1.1.0-Windows-x64.zip
+    .\release\JV-Curve-Analyzer-v1.1.0-Windows-x64.zip.sha256
 
 The local build creates files only. On the official GitHub repository,
 pushing a matching stable vX.Y.Z tag triggers the tested release workflow.
 
-Version: 1.0.0
+Version: 1.1.0
 Release date: December 8, 2026
 Release channel: Stable Release
 Author: Xuanyu (Viktor) Liu

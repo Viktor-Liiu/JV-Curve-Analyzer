@@ -416,9 +416,12 @@ def _run_gui_smoke(app: QApplication) -> int:
                 if not csv_path.read_bytes().startswith(b"\xef\xbb\xbf"):
                     raise RuntimeError("Packaged CSV export is missing its UTF-8 BOM")
                 validate_settings_round_trip(Path(temporary), measurements)
+                from jv_curve_analyzer.release_smoke import validate_box_workspace
+
+                validate_box_workspace(window, Path(temporary))
                 logging.getLogger(__name__).info(
                     "GUI smoke passed: native startup, resources, 18-file scan, single/overlay, "
-                    "PNG/SVG and CSV exports, settings (platform=%s)",
+                    "PNG/SVG and CSV exports, settings, box plots and project reload (platform=%s)",
                     app.platformName(),
                 )
                 if live_check:

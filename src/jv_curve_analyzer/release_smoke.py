@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from PySide6.QtWidgets import QApplication
 
     from jv_curve_analyzer.services.plot_export import PlotExportFormat, PlotExportRequest
+    from jv_curve_analyzer.ui.main_window import MainWindow
 
 REFERENCE_AREA_CM2 = 0.049
 REFERENCE_METRICS = {
@@ -72,6 +73,43 @@ def validate_preview_exports(request: PlotExportRequest | None, directory: Path)
                 raise RuntimeError("Packaged PNG export did not decode")
         elif ElementTree.fromstring(payload).tag != "{http://www.w3.org/2000/svg}svg":
             raise RuntimeError("Packaged SVG export has no SVG root")
+
+
+def validate_box_workspace(window: MainWindow, directory: Path) -> None:
+    """Exercise the same selection, project reload and export paths used by the frozen app."""
+    from PySide6.QtGui import QImage
+
+    from jv_curve_analyzer.core.box import BoxProject
+    from jv_curve_analyzer.services.box_files import save_document
+
+    window.open_box_analyzer()
+    box = window.box_window
+    if box is None:
+        raise RuntimeError("Could not open Box Plot Analyzer")
+    try:
+        paths = [r.absolute_path for r in window.records]
+        for index, (name, color) in enumerate((("A", "#247d91"), ("B", "#df8543"))):
+            box.project.create_group(name, color)
+            box.project.assign(paths[index:6:2], name)
+        box.panel.refresh()
+        box.refresh()
+        if len(box.canvas.panels) != 4 or len(box.project.values("B", "ff", True)) != 3:
+            raise RuntimeError("Unexpected grouped box plot results")
+        path = directory / "sample.jvbox"
+        save_document(path, box.project.to_json(box.options).encode("utf-8"))
+        project, options = BoxProject.from_json(path.read_text(encoding="utf-8"))
+        if project.csv_bytes(options, raw=False) != box.project.csv_bytes(box.options, raw=False):
+            raise RuntimeError("Reopened box plot statistics changed")
+        if QImage.fromData(box.image_bytes(None, "png")).isNull():
+            raise RuntimeError("Box plot PNG did not decode")
+        if (
+            ElementTree.fromstring(box.image_bytes("pce", "svg")).tag
+            != "{http://www.w3.org/2000/svg}svg"
+        ):
+            raise RuntimeError("Box plot SVG did not decode")
+    finally:
+        box.dirty = False
+        box.close()
 
 
 def validate_clipboard_plot(app: QApplication, image_format: PlotExportFormat) -> None:

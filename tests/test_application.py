@@ -25,7 +25,7 @@ from jv_curve_analyzer.ui.main_window import MainWindow
 
 
 def test_package_import_and_version() -> None:
-    assert __version__ == "1.0.0"
+    assert __version__ == "1.1.0"
 
 
 def test_application_identity() -> None:

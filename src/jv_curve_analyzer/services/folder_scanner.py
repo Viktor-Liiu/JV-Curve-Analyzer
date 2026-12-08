@@ -155,7 +155,10 @@ def is_supported_measurement_csv(path: Path) -> bool:
         return True
     if REQUIRED_VOLTAGE_COLUMN in header and REQUIRED_CURRENT_COLUMN in header:
         return True
-    return header != ANALYSIS_EXPORT_CSV_HEADERS
+    # Ignore renamed box plot exports as well as the ordinary results table.
+    from jv_curve_analyzer.core.box import RAW_HEADERS, STATS_HEADERS
+
+    return header not in (ANALYSIS_EXPORT_CSV_HEADERS, tuple(RAW_HEADERS), tuple(STATS_HEADERS))
 
 
 def is_analysis_export_csv(path: Path) -> bool:
