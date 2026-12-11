@@ -146,6 +146,6 @@ The local build creates files only. On the official GitHub repository,
 pushing a matching stable vX.Y.Z tag triggers the tested release workflow.
 
 Version: 1.1.1
-Release date: December 8, 2026
+Release date: December 11, 2026
 Release channel: Stable Release
 Author: Xuanyu (Viktor) Liu

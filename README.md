@@ -7,7 +7,7 @@
 
 **Batch analysis and plotting for photovoltaic current-density–voltage measurements on Windows.**
 
-**[Download Latest Release](https://github.com/Viktor-Liiu/JV-Curve-Analyzer/releases/latest)** · [Windows x64 ZIP for v1.0.0](https://github.com/Viktor-Liiu/JV-Curve-Analyzer/releases/download/v1.0.0/JV-Curve-Analyzer-v1.0.0-Windows-x64.zip) · [Report a problem](https://github.com/Viktor-Liiu/JV-Curve-Analyzer/issues)
+**[Download Latest Release](https://github.com/Viktor-Liiu/JV-Curve-Analyzer/releases/latest)** · [Windows x64 ZIP for v1.1.1](https://github.com/Viktor-Liiu/JV-Curve-Analyzer/releases/download/v1.1.1/JV-Curve-Analyzer-v1.1.1-Windows-x64.zip) · [Report a problem](https://github.com/Viktor-Liiu/JV-Curve-Analyzer/issues)
 
 Open a folder of instrument CSV files, compare devices, review quality warnings and copy a
 figure straight into a report. The program processes measurements locally and leaves the

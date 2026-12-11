@@ -1,7 +1,11 @@
 # Changelog
 
-## 1.1.1 — 2026-12-08
+## 1.1.1 — 2026-12-11
 
+- Open **Box Plot Analyzer** with **Ctrl+B**. Group curves from multiple folders,
+  compare Voc, Jsc, FF and PCE, and inspect individual measurements and group statistics.
+- Save a project as `.jvbox`. Export one panel or all four as PNG or SVG with an
+  optional transparent background, or save the data and statistics as CSV.
 - Choose English (default), Simplified Chinese, Traditional Chinese, Russian or
   Japanese from the Language menu. Restart to apply the saved choice.
 - Show minimum, maximum, mean, median, Q1 and Q3 values independently in box
